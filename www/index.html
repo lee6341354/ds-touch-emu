@@ -1,1 +1,1578 @@
 
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#070708" />
+  <title>DS TOUCH — 미니멀 NDS 에뮬레이터</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #070708;
+      --surface-glass: rgba(20, 20, 22, 0.84);
+      --border-glass: rgba(255, 255, 255, 0.12);
+      --pad-opacity: 0.45;
+      --pad-scale: 1;
+      --screen-gap: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: #f4f4f5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: none;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: var(--surface-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: all 0.18s ease;
+    }
+    .glass-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* 듀얼 스크린 레이아웃 컨테이너 (데모 모드용) */
+    #screen-stage {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      gap: var(--screen-gap);
+      transition: gap 0.15s ease;
+    }
+
+    .screen-slot {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+
+    .ds-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      touch-action: none;
+    }
+
+    .filter-pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .filter-smooth {
+      image-rendering: auto;
+    }
+
+    #screen-stage.layout-vertical { flex-direction: column; }
+    #screen-stage.layout-vertical .screen-slot {
+      aspect-ratio: 4 / 3;
+      max-width: 100%;
+      max-height: calc((100% - var(--screen-gap)) / 2);
+      height: calc((100% - var(--screen-gap)) / 2);
+      width: auto;
+    }
+
+    #screen-stage.layout-horizontal { flex-direction: row; }
+    #screen-stage.layout-horizontal .screen-slot {
+      aspect-ratio: 4 / 3;
+      max-height: 100%;
+      max-width: calc((100% - var(--screen-gap)) / 2);
+      width: calc((100% - var(--screen-gap)) / 2);
+      height: auto;
+    }
+
+    #screen-stage.layout-focus { flex-direction: column; }
+    #screen-stage.layout-focus .screen-top {
+      aspect-ratio: 4 / 3;
+      max-width: 100%;
+      height: calc((100% - var(--screen-gap)) * 0.30);
+      max-height: calc((100% - var(--screen-gap)) * 0.30);
+    }
+    #screen-stage.layout-focus .screen-bottom {
+      aspect-ratio: 4 / 3;
+      max-width: 100%;
+      height: calc((100% - var(--screen-gap)) * 0.70);
+      max-height: calc((100% - var(--screen-gap)) * 0.70);
+    }
+
+    #screen-stage.layout-bottom-only { flex-direction: column; }
+    #screen-stage.layout-bottom-only .screen-top { display: none; }
+    #screen-stage.layout-bottom-only .screen-bottom {
+      aspect-ratio: 4 / 3;
+      max-width: 100%;
+      max-height: 100%;
+      height: 100%;
+      width: auto;
+    }
+
+    /* 모서리 미니 옵션 아이콘 */
+    #corner-menu-btn {
+      position: fixed;
+      z-index: 40;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: rgba(24, 24, 27, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.32;
+      transition: opacity 0.2s ease, transform 0.15s ease, background 0.2s ease;
+      cursor: pointer;
+    }
+    #corner-menu-btn:hover,
+    #corner-menu-btn:active {
+      opacity: 0.96;
+      transform: scale(1.06);
+      background: rgba(39, 39, 42, 0.92);
+    }
+    #corner-menu-btn.pos-tl { top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); }
+    #corner-menu-btn.pos-tr { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
+    #corner-menu-btn.pos-bl { bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left)); }
+    #corner-menu-btn.pos-br { bottom: max(14px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); }
+
+    /* 커스텀 가상 패드 */
+    #virtual-pad {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+      opacity: var(--pad-opacity);
+      transition: opacity 0.15s ease;
+    }
+    .pad-cluster {
+      position: absolute;
+      pointer-events: auto;
+      transform-origin: center;
+      transform: scale(var(--pad-scale));
+    }
+    .pad-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      touch-action: none;
+      transition: background 0.06s ease, transform 0.06s ease;
+    }
+    .pad-btn.active {
+      background: rgba(255, 255, 255, 0.45);
+      color: #09090b;
+      transform: scale(0.93);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.15);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastIn 0.22s ease forwards;
+    }
+
+    /* EmulatorJS 풀스크린 배치 및 기본 툴바·기본 패드 숨김 */
+    #ejs-container {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #ejs-container .ejs_parent {
+      width: 100% !important;
+      height: 100% !important;
+      background: #050506 !important;
+    }
+    #ejs-container .ejs_menu_bar,
+    #ejs-container .ejs_virtualGamepad_parent {
+      display: none !important;
+    }
+    #ejs-container.ejs-filter-pixelated canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    #ejs-container.ejs-filter-smooth canvas {
+      image-rendering: auto;
+    }
+  </style>
+</head>
+<body class="bg-[#070708] text-zinc-100">
+
+  <!-- 전역 파일 입력 -->
+  <input id="rom-file-input" type="file" accept=".nds,.zip,application/octet-stream" class="hidden" />
+
+  <!-- ==================== 1. 런처 화면 ==================== -->
+  <div id="launcher-view" class="w-full h-full flex flex-col max-w-2xl mx-auto px-5 py-6 overflow-y-auto no-scrollbar">
+    <header class="flex items-center justify-between gap-3 pb-6 border-b border-white/10 shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white text-black flex flex-col items-center justify-center gap-0.5 shadow-lg">
+          <div class="w-5 h-2 bg-black rounded-[2px]"></div>
+          <div class="w-5 h-2 bg-black/40 rounded-[2px]"></div>
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight text-white">DS TOUCH</h1>
+          <p class="text-xs text-zinc-400">Touch-First NDS Emulator</p>
+        </div>
+      </div>
+
+      <label for="rom-file-input" class="cursor-pointer px-4 py-2.5 rounded-xl bg-white text-black text-xs sm:text-sm font-semibold hover:bg-zinc-200 active:scale-95 transition flex items-center gap-2 shadow-md">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        <span>.nds 추가</span>
+      </label>
+    </header>
+
+    <!-- 드래그 앤 드롭 안내 -->
+    <section class="mt-5 shrink-0">
+      <label for="rom-file-input" id="drop-zone" class="block glass-card rounded-2xl p-4 border-dashed border-white/20 cursor-pointer text-center hover:border-white/40 transition">
+        <div class="text-xs sm:text-sm font-medium text-zinc-200">
+          <span class="text-white font-semibold">.nds 파일</span>을 한 번만 추가하면 앱 내부에 자동 보관됩니다
+        </div>
+        <div class="text-[11px] text-zinc-500 mt-1">
+          다음부터는 아래 라이브러리에서 터치 한 번으로 바로 실행 · 세이브 자동 영구 저장
+        </div>
+      </label>
+    </section>
+
+    <!-- 내 게임 라이브러리 (IndexedDB 영구 보관) -->
+    <section class="mt-6 flex-1 flex flex-col min-h-0">
+      <div class="flex items-center justify-between mb-2.5">
+        <span class="text-[11px] font-medium uppercase tracking-widest text-zinc-500">My Library (Saved on Device)</span>
+        <span id="library-storage-info" class="text-[11px] font-mono-tech text-zinc-500">0 games</span>
+      </div>
+      <div id="library-list" class="space-y-2.5 pb-4"></div>
+    </section>
+
+    <!-- 내장 터치 데모 카드 -->
+    <section class="mt-4 pb-6 shrink-0">
+      <div class="text-[11px] font-medium uppercase tracking-widest text-zinc-500 mb-2">Quick Test</div>
+      <div id="btn-start-demo" class="glass-card rounded-2xl p-4 cursor-pointer group flex items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-sm font-semibold text-white">내장 터치 데모 실행</div>
+          <p class="text-xs text-zinc-400">ROM 없이 터치 좌표, 세이브 슬롯, 모서리 메뉴를 바로 테스트합니다.</p>
+        </div>
+        <div class="w-9 h-9 rounded-full bg-white/10 group-hover:bg-white group-hover:text-black flex items-center justify-center shrink-0 transition">
+          <svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pt-4 border-t border-white/10 text-[11px] text-zinc-500 flex items-center justify-between shrink-0">
+      <span>IndexedDB Auto-Save & Library</span>
+      <span>좌측 상단 모서리 아이콘으로 메뉴 호출</span>
+    </footer>
+  </div>
+
+  <!-- ==================== 2. 인게임 화면 ==================== -->
+  <div id="game-view" class="hidden fixed inset-0 w-full h-full bg-[#050506]">
+    <div id="ejs-container" class="hidden fixed inset-0 z-10 ejs-filter-pixelated"></div>
+
+    <!-- NDS 코어 로딩 오버레이 -->
+    <div id="ejs-loading-overlay" class="hidden fixed inset-0 z-20 bg-[#070708]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-12 h-12 rounded-2xl border-2 border-white/20 border-t-white animate-spin mb-5"></div>
+      <h3 id="loading-rom-name" class="text-base font-semibold text-white mb-1">NDS 게임 불러오는 중...</h3>
+      <p id="loading-status-text" class="text-xs text-zinc-400 max-w-xs leading-relaxed">
+        DeSmuME 2015 WASM 코어를 초기화하고 있습니다.
+      </p>
+      <div class="mt-6">
+        <button id="btn-cancel-load" class="px-4 py-2 rounded-xl glass-card text-xs font-medium text-zinc-300 hover:text-white">런처로 돌아가기</button>
+      </div>
+    </div>
+
+    <!-- 듀얼 스크린 스테이지 (데모 모드용) -->
+    <div id="screen-stage" class="layout-vertical">
+      <div class="screen-slot screen-top">
+        <canvas id="top-canvas" width="256" height="192" class="ds-canvas filter-pixelated"></canvas>
+      </div>
+      <div class="screen-slot screen-bottom">
+        <canvas id="bottom-canvas" width="256" height="192" class="ds-canvas filter-pixelated"></canvas>
+      </div>
+    </div>
+
+    <!-- 모서리 미니 옵션 아이콘 -->
+    <button id="corner-menu-btn" class="pos-tl" aria-label="옵션 메뉴 열기" title="옵션 메뉴">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+    </button>
+
+    <!-- 커스텀 가상 패드 (기본 OFF) -->
+    <div id="virtual-pad" class="hidden">
+      <button data-key="L" class="pad-btn pointer-events-auto fixed top-16 left-4 px-5 py-2.5 rounded-xl text-xs">L</button>
+      <button data-key="R" class="pad-btn pointer-events-auto fixed top-16 right-4 px-5 py-2.5 rounded-xl text-xs">R</button>
+
+      <div class="pad-cluster left-5 bottom-16 w-36 h-36">
+        <button data-key="UP" class="pad-btn absolute top-0 left-1/2 -translate-x-1/2 w-11 h-12 rounded-t-xl text-xs">▲</button>
+        <button data-key="DOWN" class="pad-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-11 h-12 rounded-b-xl text-xs">▼</button>
+        <button data-key="LEFT" class="pad-btn absolute left-0 top-1/2 -translate-y-1/2 w-12 h-11 rounded-l-xl text-xs">◀</button>
+        <button data-key="RIGHT" class="pad-btn absolute right-0 top-1/2 -translate-y-1/2 w-12 h-11 rounded-r-xl text-xs">▶</button>
+        <div class="absolute inset-0 m-auto w-11 h-11 bg-white/5 border border-white/10 rounded-md pointer-events-none"></div>
+      </div>
+
+      <div class="pad-cluster right-5 bottom-16 w-36 h-36">
+        <button data-key="X" class="pad-btn absolute top-0 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full text-sm">X</button>
+        <button data-key="B" class="pad-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full text-sm">B</button>
+        <button data-key="Y" class="pad-btn absolute left-0 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full text-sm">Y</button>
+        <button data-key="A" class="pad-btn absolute right-0 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full text-sm">A</button>
+      </div>
+
+      <div class="pad-cluster bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3">
+        <button data-key="SELECT" class="pad-btn px-4 py-1.5 rounded-full text-[10px] tracking-wider">SELECT</button>
+        <button data-key="START" class="pad-btn px-4 py-1.5 rounded-full text-[10px] tracking-wider">START</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 모서리 옵션 메뉴 ==================== -->
+  <div id="menu-overlay" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md max-h-[88vh] rounded-3xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0 flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold tracking-wider text-zinc-200">PAUSED</span>
+          <h3 id="menu-game-title" class="text-sm font-semibold text-white truncate">DS TOUCH DEMO</h3>
+        </div>
+        <button id="btn-resume-top" class="px-3.5 py-1.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 active:scale-95 transition shrink-0">
+          재개
+        </button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1 p-2 bg-black/30 border-b border-white/10 shrink-0">
+        <button data-tab="quick" class="menu-tab py-2 rounded-xl text-xs font-medium bg-white text-black transition">빠른 제어</button>
+        <button data-tab="save" class="menu-tab py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white transition">세이브/로드</button>
+        <button data-tab="display" class="menu-tab py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white transition">화면 설정</button>
+        <button data-tab="audio" class="menu-tab py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white transition">오디오/패드</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto no-scrollbar space-y-5 flex-1">
+        <!-- TAB 1: 빠른 제어 -->
+        <div id="tab-quick" class="tab-panel space-y-4">
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-resume" class="py-3 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition">게임 재개</button>
+            <button id="btn-reset" class="py-3 rounded-xl glass-card text-xs font-medium text-zinc-200">리셋</button>
+            <label for="rom-file-input" class="cursor-pointer py-3 rounded-xl glass-card text-xs font-medium text-zinc-200 text-center">다른 .nds 추가</label>
+            <button id="btn-exit-launcher" class="py-3 rounded-xl glass-card text-xs font-medium text-zinc-200">런처로 나가기</button>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-300">에뮬레이션 배속</span>
+              <span id="speed-badge" class="font-mono-tech text-xs text-white font-semibold">1x</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-speed="1" class="speed-btn py-2 rounded-xl text-xs font-semibold bg-white text-black transition">1x</button>
+              <button data-speed="2" class="speed-btn py-2 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">2x</button>
+              <button data-speed="3" class="speed-btn py-2 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">3x</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-medium text-white">가상 컨트롤러 표시</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">버튼 입력이 필요한 구간에서만 켜기</div>
+            </div>
+            <button id="toggle-vpad" role="switch" aria-checked="false" class="w-12 h-7 rounded-full bg-zinc-700 p-1 transition relative">
+              <span class="block w-5 h-5 rounded-full bg-white transition-transform translate-x-0"></span>
+            </button>
+          </div>
+
+          <button id="btn-mic-blow" class="w-full py-3.5 rounded-2xl glass-card hover:bg-white/10 active:scale-[0.99] flex items-center justify-center gap-2.5 text-xs font-semibold text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+            </svg>
+            <span>마이크 불기 (Mic Blow)</span>
+          </button>
+        </div>
+
+        <!-- TAB 2: 세이브/로드 -->
+        <div id="tab-save" class="tab-panel hidden space-y-4">
+          <div class="text-[11px] text-zinc-400">강제 세이브 슬롯 (앱을 종료해도 기기 내부에 영구 저장됩니다)</div>
+          <div id="save-slots-container" class="space-y-2.5"></div>
+
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <div class="text-[11px] font-medium text-zinc-400">인게임 세이브 파일 (.sav) 기기 간 이동 / 백업</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-export-sav" class="py-2.5 rounded-xl glass-card text-xs font-medium text-zinc-200 hover:bg-white/10">.sav 내보내기</button>
+              <label for="sav-file-input" class="cursor-pointer py-2.5 rounded-xl glass-card text-xs font-medium text-zinc-200 hover:bg-white/10 text-center">.sav 가져오기</label>
+              <input id="sav-file-input" type="file" accept=".sav,.json" class="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: 화면 설정 -->
+        <div id="tab-display" class="tab-panel hidden space-y-4">
+          <div class="space-y-2">
+            <div class="text-xs font-medium text-zinc-300">듀얼 스크린 배치 모드 (데모 화면)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-layout="vertical" class="layout-btn py-2.5 rounded-xl text-xs font-semibold bg-white text-black transition">세로 (상/하)</button>
+              <button data-layout="horizontal" class="layout-btn py-2.5 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">가로 (좌/우)</button>
+              <button data-layout="focus" class="layout-btn py-2.5 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">하단 집중 (30:70)</button>
+              <button data-layout="bottom-only" class="layout-btn py-2.5 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">하단 단독 (100%)</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-300">화면 간격 (힌지)</span>
+              <span id="gap-value" class="font-mono-tech text-xs text-white">8px</span>
+            </div>
+            <input id="slider-gap" type="range" min="0" max="24" step="2" value="8" class="w-full" />
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-medium text-zinc-300">렌더링 필터</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-filter="pixelated" class="filter-btn py-2.5 rounded-xl text-xs font-semibold bg-white text-black transition">픽셀 선명하게</button>
+              <button data-filter="smooth" class="filter-btn py-2.5 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">부드럽게</button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-medium text-zinc-300">모서리 옵션 아이콘 위치</div>
+            <div class="grid grid-cols-4 gap-2">
+              <button data-pos="pos-tl" class="pos-btn py-2 rounded-xl text-xs font-semibold bg-white text-black transition">좌상단</button>
+              <button data-pos="pos-tr" class="pos-btn py-2 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">우상단</button>
+              <button data-pos="pos-bl" class="pos-btn py-2 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">좌하단</button>
+              <button data-pos="pos-br" class="pos-btn py-2 rounded-xl text-xs font-medium bg-white/5 text-zinc-300 hover:bg-white/10 transition">우하단</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: 오디오/패드 -->
+        <div id="tab-audio" class="tab-panel hidden space-y-4">
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-300">마스터 볼륨</span>
+              <div class="flex items-center gap-2">
+                <span id="vol-value" class="font-mono-tech text-xs text-white">70%</span>
+                <button id="btn-mute" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-medium text-zinc-200 hover:bg-white/20">음소거 OFF</button>
+              </div>
+            </div>
+            <input id="slider-volume" type="range" min="0" max="100" value="70" class="w-full" />
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-300">가상 패드 투명도</span>
+              <span id="pad-opacity-value" class="font-mono-tech text-xs text-white">45%</span>
+            </div>
+            <input id="slider-pad-opacity" type="range" min="20" max="80" value="45" class="w-full" />
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-300">가상 패드 크기</span>
+              <span id="pad-scale-value" class="font-mono-tech text-xs text-white">100%</span>
+            </div>
+            <input id="slider-pad-scale" type="range" min="80" max="130" value="100" class="w-full" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none"></div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. IndexedDB 영구 저장소 (ROM 라이브러리 + 세이브 슬롯 + SRAM)
+      // ============================================================
+      const DB_NAME = 'DSTouchStorageV2';
+      const DB_VERSION = 1;
+      const EJS_DATA_PATH = 'https://cdn.emulatorjs.org/stable/data/';
+      let dbInstance = null;
+
+      function openDB() {
+        if (dbInstance) return Promise.resolve(dbInstance);
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('roms')) {
+              db.createObjectStore('roms', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('states')) {
+              db.createObjectStore('states', { keyPath: 'key' });
+            }
+            if (!db.objectStoreNames.contains('sram')) {
+              db.createObjectStore('sram', { keyPath: 'gameId' });
+            }
+          };
+          req.onsuccess = e => {
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbPut(storeName, value) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(value);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function dbGet(storeName, key) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbGetAll(storeName) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbDelete(storeName, key) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // ============================================================
+      // 2. 전역 상태 및 DOM 참조
+      // ============================================================
+      const state = {
+        running: false,
+        paused: false,
+        mode: 'demo',
+        romObjectUrl: null,
+        currentGameId: 'DEMO',
+        currentGame: 'DS TOUCH DEMO',
+        speed: 1,
+        vpadEnabled: false,
+        layout: 'vertical',
+        filter: 'pixelated',
+        iconPos: 'pos-tl',
+        volume: 0.7,
+        muted: false,
+        demoLoopId: null,
+        sramAutoSaveTimer: null,
+        score: 0,
+        micEnergy: 0,
+        touchDown: false,
+        touchPos: { x: 128, y: 96 },
+        lastTouchPos: null,
+        activeButtons: new Set(),
+        target: { x: 128, y: 96, r: 16, pulse: 0 }
+      };
+
+      const launcherView = document.getElementById('launcher-view');
+      const gameView = document.getElementById('game-view');
+      const ejsContainer = document.getElementById('ejs-container');
+      const ejsLoadingOverlay = document.getElementById('ejs-loading-overlay');
+      const loadingRomName = document.getElementById('loading-rom-name');
+      const loadingStatusText = document.getElementById('loading-status-text');
+      const screenStage = document.getElementById('screen-stage');
+      const topCanvas = document.getElementById('top-canvas');
+      const bottomCanvas = document.getElementById('bottom-canvas');
+      const topCtx = topCanvas.getContext('2d');
+      const bottomCtx = bottomCanvas.getContext('2d');
+
+      const cornerMenuBtn = document.getElementById('corner-menu-btn');
+      const menuOverlay = document.getElementById('menu-overlay');
+      const menuGameTitle = document.getElementById('menu-game-title');
+      const virtualPad = document.getElementById('virtual-pad');
+      const libraryListEl = document.getElementById('library-list');
+      const libraryStorageInfo = document.getElementById('library-storage-info');
+      const saveSlotsContainer = document.getElementById('save-slots-container');
+      const toastContainer = document.getElementById('toast-container');
+      const romFileInput = document.getElementById('rom-file-input');
+      const savFileInput = document.getElementById('sav-file-input');
+      const dropZone = document.getElementById('drop-zone');
+
+      const drawLayer = document.createElement('canvas');
+      drawLayer.width = 256;
+      drawLayer.height = 192;
+      const drawCtx = drawLayer.getContext('2d');
+
+      // ============================================================
+      // 3. Web Audio & 토스트 유틸
+      // ============================================================
+      let audioCtx = null;
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) {}
+      }
+
+      function playTone(freq, duration = 0.06, type = 'sine', gainScale = 0.2) {
+        if (state.muted || state.volume <= 0) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(state.volume * gainScale, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      function playMicNoise() {
+        if (state.muted || state.volume <= 0) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.35);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          const source = audioCtx.createBufferSource();
+          const gain = audioCtx.createGain();
+          source.buffer = buffer;
+          gain.gain.value = state.volume * 0.22;
+          source.connect(gain);
+          gain.connect(audioCtx.destination);
+          source.start();
+        } catch (e) {}
+      }
+
+      let toastTimer = null;
+      function showToast(message, duration = 2200) {
+        toastContainer.innerHTML = `
+          <div class="toast-anim px-4 py-2.5 rounded-2xl bg-zinc-900/95 border border-white/15 text-xs font-medium text-white shadow-2xl whitespace-nowrap">
+            ${message}
+          </div>
+        `;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toastContainer.innerHTML = ''; }, duration);
+      }
+
+      function formatSize(bytes) {
+        if (!bytes) return '0 MB';
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      // ============================================================
+      // 4. 게임 라이브러리 렌더링 (IndexedDB)
+      // ============================================================
+      async function renderLibrary() {
+        try {
+          const roms = await dbGetAll('roms');
+          roms.sort((a, b) => (b.lastPlayedAt || 0) - (a.lastPlayedAt || 0));
+
+          const totalBytes = roms.reduce((acc, r) => acc + (r.size || 0), 0);
+          libraryStorageInfo.textContent = `${roms.length} games · ${formatSize(totalBytes)}`;
+
+          if (!roms.length) {
+            libraryListEl.innerHTML = `
+              <div class="glass-card rounded-2xl p-6 text-center text-xs text-zinc-500">
+                저장된 게임이 없습니다. 상단의 <span class="text-zinc-300">.nds 추가</span>를 눌러 게임을 등록하세요.
+              </div>
+            `;
+            return;
+          }
+
+          libraryListEl.innerHTML = roms.map(rom => `
+            <div class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+              <button data-play-rom="${encodeURIComponent(rom.id)}" class="flex-1 min-w-0 text-left">
+                <div class="text-sm font-semibold text-white truncate">${rom.name}</div>
+                <div class="text-[11px] text-zinc-500 mt-0.5 flex items-center gap-2">
+                  <span>${formatSize(rom.size)}</span>
+                  <span>·</span>
+                  <span>${rom.lastPlayedLabel || '방금 추가됨'}</span>
+                </div>
+              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-play-rom="${encodeURIComponent(rom.id)}" class="px-3.5 py-1.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 active:scale-95 transition">
+                  플레이
+                </button>
+                <button data-del-rom="${encodeURIComponent(rom.id)}" title="라이브러리에서 삭제" class="p-2 rounded-xl bg-white/5 hover:bg-red-500/20 text-zinc-400 hover:text-red-300 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `).join('');
+
+          libraryListEl.querySelectorAll('[data-play-rom]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const id = decodeURIComponent(btn.dataset.playRom);
+              const rom = await dbGet('roms', id);
+              if (rom) launchRomRecord(rom);
+            });
+          });
+
+          libraryListEl.querySelectorAll('[data-del-rom]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const id = decodeURIComponent(btn.dataset.delRom);
+              await dbDelete('roms', id);
+              showToast('라이브러리에서 게임을 삭제했습니다. (세이브 데이터는 유지됨)');
+              renderLibrary();
+            });
+          });
+        } catch (e) {
+          libraryListEl.innerHTML = `<div class="text-xs text-zinc-500 p-4">저장소 초기화 중...</div>`;
+        }
+      }
+
+      // ============================================================
+      // 5. 데모 엔진 (실제 NDS 실행 시 완전히 중단되어 렉 유발 방지)
+      // ============================================================
+      function stopDemoLoop() {
+        if (state.demoLoopId !== null) {
+          cancelAnimationFrame(state.demoLoopId);
+          state.demoLoopId = null;
+        }
+      }
+
+      function startDemoLoop() {
+        stopDemoLoop();
+        function tick() {
+          if (state.running && !state.paused && state.mode === 'demo') {
+            state.target.pulse += 0.09 * state.speed;
+            if (state.micEnergy > 0) state.micEnergy = Math.max(0, state.micEnergy - 0.025);
+            renderTopScreen();
+            renderBottomScreen();
+          }
+          if (state.mode === 'demo' && state.running) {
+            state.demoLoopId = requestAnimationFrame(tick);
+          } else {
+            state.demoLoopId = null;
+          }
+        }
+        state.demoLoopId = requestAnimationFrame(tick);
+      }
+
+      function clearDrawLayer() { drawCtx.clearRect(0, 0, 256, 192); }
+      function spawnTarget() {
+        state.target.x = 32 + Math.floor(Math.random() * 192);
+        state.target.y = 32 + Math.floor(Math.random() * 128);
+        state.target.r = 16;
+        state.target.pulse = 0;
+      }
+      function resetDemoState() {
+        state.score = 0;
+        state.micEnergy = 0;
+        clearDrawLayer();
+        spawnTarget();
+      }
+
+      function renderTopScreen() {
+        topCtx.fillStyle = '#0b0b0d';
+        topCtx.fillRect(0, 0, 256, 192);
+        topCtx.strokeStyle = 'rgba(255,255,255,0.05)';
+        topCtx.lineWidth = 1;
+        for (let x = 0; x < 256; x += 16) { topCtx.beginPath(); topCtx.moveTo(x, 0); topCtx.lineTo(x, 192); topCtx.stroke(); }
+        for (let y = 0; y < 192; y += 16) { topCtx.beginPath(); topCtx.moveTo(0, y); topCtx.lineTo(256, y); topCtx.stroke(); }
+
+        topCtx.fillStyle = '#ffffff';
+        topCtx.font = '600 11px "JetBrains Mono", monospace';
+        topCtx.fillText('DS TOUCH // DEMO', 12, 22);
+        topCtx.fillStyle = '#71717a';
+        topCtx.font = '10px "JetBrains Mono", monospace';
+        topCtx.fillText(`SPEED ${state.speed}x`, 188, 22);
+
+        topCtx.fillStyle = '#a1a1aa';
+        topCtx.fillText('TOUCH SCORE', 12, 54);
+        topCtx.fillStyle = '#ffffff';
+        topCtx.font = '700 28px "JetBrains Mono", monospace';
+        topCtx.fillText(String(state.score).padStart(4, '0'), 12, 84);
+
+        topCtx.fillStyle = '#a1a1aa';
+        topCtx.font = '10px "JetBrains Mono", monospace';
+        topCtx.fillText(`STYLUS: (${Math.round(state.touchPos.x)}, ${Math.round(state.touchPos.y)})`, 12, 114);
+        topCtx.fillText(`STATE : ${state.touchDown ? 'TOUCHING' : 'IDLE'}`, 12, 130);
+
+        topCtx.fillStyle = '#71717a';
+        topCtx.fillText('MIC', 12, 158);
+        topCtx.fillStyle = 'rgba(255,255,255,0.12)';
+        topCtx.fillRect(42, 149, 120, 8);
+        if (state.micEnergy > 0.01) {
+          topCtx.fillStyle = '#ffffff';
+          topCtx.fillRect(42, 149, Math.min(120, state.micEnergy * 120), 8);
+        }
+
+        const btns = Array.from(state.activeButtons).join(' ');
+        topCtx.fillStyle = btns ? '#ffffff' : '#52525b';
+        topCtx.fillText(`PAD: ${btns || 'NONE'}`, 12, 178);
+      }
+
+      function renderBottomScreen() {
+        bottomCtx.fillStyle = '#111114';
+        bottomCtx.fillRect(0, 0, 256, 192);
+        bottomCtx.drawImage(drawLayer, 0, 0);
+
+        const pulseR = state.target.r + Math.sin(state.target.pulse) * 2.5;
+        bottomCtx.strokeStyle = 'rgba(255,255,255,0.35)';
+        bottomCtx.lineWidth = 1.5;
+        bottomCtx.beginPath();
+        bottomCtx.arc(state.target.x, state.target.y, pulseR + 4, 0, Math.PI * 2);
+        bottomCtx.stroke();
+
+        bottomCtx.fillStyle = '#ffffff';
+        bottomCtx.beginPath();
+        bottomCtx.arc(state.target.x, state.target.y, state.target.r * 0.48, 0, Math.PI * 2);
+        bottomCtx.fill();
+
+        bottomCtx.fillStyle = 'rgba(255,255,255,0.38)';
+        bottomCtx.font = '9px "JetBrains Mono", monospace';
+        bottomCtx.fillText('TOUCH TARGET OR DRAW HERE', 10, 182);
+
+        if (state.touchDown) {
+          bottomCtx.strokeStyle = 'rgba(255,255,255,0.5)';
+          bottomCtx.lineWidth = 1;
+          bottomCtx.beginPath();
+          bottomCtx.arc(state.touchPos.x, state.touchPos.y, 6, 0, Math.PI * 2);
+          bottomCtx.stroke();
+        }
+      }
+
+      function getCanvasPoint(e) {
+        const rect = bottomCanvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(255, ((e.clientX - rect.left) / rect.width) * 256)),
+          y: Math.max(0, Math.min(191, ((e.clientY - rect.top) / rect.height) * 192))
+        };
+      }
+
+      function handleTouchPoint(pt, isStart) {
+        state.touchPos = pt;
+        if (isStart) {
+          if (Math.hypot(pt.x - state.target.x, pt.y - state.target.y) <= state.target.r + 6) {
+            state.score += 10;
+            playTone(880, 0.08, 'triangle', 0.25);
+            spawnTarget();
+          } else {
+            playTone(320, 0.025, 'sine', 0.08);
+          }
+          state.lastTouchPos = pt;
+        } else if (state.lastTouchPos) {
+          drawCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+          drawCtx.lineWidth = 2.2;
+          drawCtx.lineCap = 'round';
+          drawCtx.beginPath();
+          drawCtx.moveTo(state.lastTouchPos.x, state.lastTouchPos.y);
+          drawCtx.lineTo(pt.x, pt.y);
+          drawCtx.stroke();
+          state.lastTouchPos = pt;
+        }
+      }
+
+      bottomCanvas.addEventListener('pointerdown', e => {
+        if (state.mode !== 'demo' || state.paused) return;
+        e.preventDefault();
+        bottomCanvas.setPointerCapture(e.pointerId);
+        state.touchDown = true;
+        handleTouchPoint(getCanvasPoint(e), true);
+      });
+      bottomCanvas.addEventListener('pointermove', e => {
+        if (state.mode !== 'demo' || !state.touchDown || state.paused) return;
+        e.preventDefault();
+        handleTouchPoint(getCanvasPoint(e), false);
+      });
+      const endTouch = () => { state.touchDown = false; state.lastTouchPos = null; };
+      bottomCanvas.addEventListener('pointerup', endTouch);
+      bottomCanvas.addEventListener('pointercancel', endTouch);
+
+      // ============================================================
+      // 6. 자동 SRAM 저장 및 실제 .nds 실행 (EmulatorJS)
+      // ============================================================
+      let loadWatchTimer = null;
+
+      async function syncSramToDB() {
+        if (state.mode !== 'ejs' || !state.running) return;
+        try {
+          const buf = window.EJS_emulator?.gameManager?.getSaveFile?.();
+          if (buf && buf.byteLength > 0) {
+            await dbPut('sram', {
+              gameId: state.currentGameId,
+              data: new Uint8Array(buf),
+              updatedAt: Date.now()
+            });
+          }
+        } catch (e) {}
+      }
+
+      async function cleanupEjsInstance() {
+        await syncSramToDB();
+        clearInterval(loadWatchTimer);
+        clearInterval(state.sramAutoSaveTimer);
+        loadWatchTimer = null;
+        state.sramAutoSaveTimer = null;
+        try {
+          if (window.EJS_emulator) {
+            window.EJS_emulator.pause?.();
+            window.EJS_emulator.setVolume?.(0);
+          }
+        } catch (e) {}
+
+        ejsContainer.innerHTML = '';
+        ejsContainer.classList.add('hidden');
+        ejsLoadingOverlay.classList.add('hidden');
+
+        if (state.romObjectUrl) {
+          URL.revokeObjectURL(state.romObjectUrl);
+          state.romObjectUrl = null;
+        }
+        document.querySelectorAll('script[data-ejs-loader="true"]').forEach(s => s.remove());
+        window.EJS_emulator = undefined;
+      }
+
+      async function startDemoGame() {
+        ensureAudio();
+        await cleanupEjsInstance();
+        state.mode = 'demo';
+        state.currentGameId = 'DEMO';
+        state.currentGame = 'DS TOUCH DEMO';
+        state.running = true;
+        state.paused = false;
+        menuGameTitle.textContent = state.currentGame;
+        resetDemoState();
+
+        launcherView.classList.add('hidden');
+        gameView.classList.remove('hidden');
+        screenStage.classList.remove('hidden');
+        menuOverlay.classList.add('hidden');
+        renderSaveSlots();
+        startDemoLoop();
+        playTone(520, 0.08, 'triangle', 0.2);
+      }
+
+      async function openMenu() {
+        if (!state.running) return;
+        state.paused = true;
+        if (state.mode === 'ejs') {
+          try { window.EJS_emulator?.pause?.(); } catch (e) {}
+          await syncSramToDB();
+        }
+        menuOverlay.classList.remove('hidden');
+        renderSaveSlots();
+        playTone(420, 0.04, 'sine', 0.15);
+      }
+
+      function closeMenu() {
+        state.paused = false;
+        if (state.mode === 'ejs') {
+          try { window.EJS_emulator?.play?.(); } catch (e) {}
+        }
+        menuOverlay.classList.add('hidden');
+        playTone(620, 0.04, 'sine', 0.15);
+      }
+
+      async function exitToLauncher() {
+        await cleanupEjsInstance();
+        stopDemoLoop();
+        state.running = false;
+        state.paused = false;
+        state.mode = 'demo';
+        menuOverlay.classList.add('hidden');
+        gameView.classList.add('hidden');
+        launcherView.classList.remove('hidden');
+        renderLibrary();
+      }
+
+      async function handleRomFile(file) {
+        if (!file) return;
+        showToast('게임 파일을 라이브러리에 저장하는 중...', 1800);
+        try {
+          const buffer = await file.arrayBuffer();
+          const cleanName = file.name.replace(/\.(nds|zip)$/i, '');
+          const romRecord = {
+            id: file.name,
+            name: cleanName,
+            size: file.size,
+            buffer,
+            lastPlayedAt: Date.now(),
+            lastPlayedLabel: new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+          };
+          await dbPut('roms', romRecord);
+          await launchRomRecord(romRecord);
+        } catch (err) {
+          showToast('파일 저장 중 오류가 발생했습니다.');
+        }
+      }
+
+      async function launchRomRecord(romRecord) {
+        ensureAudio();
+        stopDemoLoop();
+        await cleanupEjsInstance();
+
+        romRecord.lastPlayedAt = Date.now();
+        romRecord.lastPlayedLabel = new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        dbPut('roms', romRecord).catch(() => {});
+
+        state.mode = 'ejs';
+        state.currentGameId = romRecord.id;
+        state.currentGame = romRecord.name;
+        state.running = true;
+        state.paused = false;
+
+        const blob = new Blob([romRecord.buffer], { type: 'application/octet-stream' });
+        state.romObjectUrl = URL.createObjectURL(blob);
+
+        menuGameTitle.textContent = romRecord.name;
+        loadingRomName.textContent = romRecord.name;
+        loadingStatusText.textContent = 'DeSmuME 2015 WASM 코어를 초기화하고 있습니다...';
+
+        launcherView.classList.add('hidden');
+        menuOverlay.classList.add('hidden');
+        screenStage.classList.add('hidden');
+        gameView.classList.remove('hidden');
+        ejsContainer.classList.remove('hidden');
+        ejsLoadingOverlay.classList.remove('hidden');
+
+        const mountDiv = document.createElement('div');
+        mountDiv.id = 'ejs-player-mount';
+        mountDiv.style.width = '100%';
+        mountDiv.style.height = '100%';
+        ejsContainer.innerHTML = '';
+        ejsContainer.appendChild(mountDiv);
+
+        window.EJS_player = '#ejs-player-mount';
+        window.EJS_core = 'desmume2015';
+        window.EJS_gameName = romRecord.id;
+        window.EJS_gameUrl = state.romObjectUrl;
+        window.EJS_pathtodata = EJS_DATA_PATH;
+        window.EJS_startOnLoaded = true;
+        window.EJS_threads = false;
+        window.EJS_color = '#070708';
+        window.EJS_backgroundColor = '#050506';
+        window.EJS_Buttons = {
+          playPause: false, restart: false, mute: false, settings: false,
+          fullscreen: false, saveState: false, loadState: false, screenRecord: false,
+          gamepad: false, cheat: false, volume: false, saveSavFiles: false,
+          loadSavFiles: false, quickSave: false, quickLoad: false, screenshot: false,
+          cacheManager: false
+        };
+
+        let started = false;
+        const finishBoot = async () => {
+          if (started) return;
+          started = true;
+          clearInterval(loadWatchTimer);
+          ejsLoadingOverlay.classList.add('hidden');
+          try {
+            window.EJS_emulator?.setVolume?.(state.muted ? 0 : state.volume);
+            const savedSram = await dbGet('sram', state.currentGameId);
+            if (savedSram && savedSram.data) {
+              window.EJS_emulator?.gameManager?.loadSaveFiles?.(new Uint8Array(savedSram.data));
+            }
+          } catch (e) {}
+          state.sramAutoSaveTimer = setInterval(syncSramToDB, 20000);
+          showToast(`"${romRecord.name}" 실행됨 · 좌측 상단 아이콘으로 메뉴 열기`, 2600);
+        };
+
+        window.EJS_onGameStart = finishBoot;
+
+        let elapsed = 0;
+        loadWatchTimer = setInterval(() => {
+          elapsed += 300;
+          const hasCanvas = ejsContainer.querySelector('canvas');
+          const startBtn = ejsContainer.querySelector('.ejs_start_button');
+          if (startBtn) ejsLoadingOverlay.classList.add('hidden');
+          if (hasCanvas && hasCanvas.width > 0 && hasCanvas.height > 0) {
+            finishBoot();
+          } else if (elapsed > 25000 && !started) {
+            loadingStatusText.textContent = '코어 로딩이 지연되고 있습니다. 인터넷 연결을 확인해 주세요.';
+          }
+        }, 300);
+
+        const script = document.createElement('script');
+        script.src = `${EJS_DATA_PATH}loader.js`;
+        script.dataset.ejsLoader = 'true';
+        script.onerror = () => {
+          clearInterval(loadWatchTimer);
+          loadingStatusText.textContent = 'NDS 코어 다운로드에 실패했습니다. 네트워크 상태를 확인해 주세요.';
+        };
+        document.body.appendChild(script);
+      }
+
+      // ============================================================
+      // 7. 영구 세이브 슬롯 (IndexedDB) 및 .sav 백업
+      // ============================================================
+      async function saveToSlot(slotNum) {
+        const key = `${state.currentGameId}_slot_${slotNum}`;
+        const savedAt = new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        if (state.mode === 'ejs') {
+          try {
+            const gm = window.EJS_emulator?.gameManager;
+            if (!gm || typeof gm.getState !== 'function') {
+              showToast('게임 실행 후 저장할 수 있습니다.');
+              return;
+            }
+            const rawState = gm.getState();
+            const ejsCanvas = ejsContainer.querySelector('canvas');
+            let thumb = '';
+            try { thumb = ejsCanvas ? ejsCanvas.toDataURL('image/jpeg', 0.6) : ''; } catch (e) {}
+
+            await dbPut('states', {
+              key,
+              gameId: state.currentGameId,
+              slot: slotNum,
+              mode: 'ejs',
+              stateData: new Uint8Array(rawState),
+              thumbDataUrl: thumb,
+              savedAt
+            });
+            await renderSaveSlots();
+            playTone(780, 0.08, 'sine', 0.25);
+            showToast(`슬롯 ${slotNum}에 영구 저장되었습니다.`);
+          } catch (e) {
+            showToast('세이브 저장 중 오류가 발생했습니다.');
+          }
+          return;
+        }
+
+        await dbPut('states', {
+          key,
+          gameId: state.currentGameId,
+          slot: slotNum,
+          mode: 'demo',
+          score: state.score,
+          target: { ...state.target },
+          drawDataUrl: drawLayer.toDataURL('image/png'),
+          thumbDataUrl: bottomCanvas.toDataURL('image/png'),
+          savedAt
+        });
+        await renderSaveSlots();
+        playTone(780, 0.08, 'sine', 0.25);
+        showToast(`데모 슬롯 ${slotNum}에 저장되었습니다.`);
+      }
+
+      async function loadFromSlot(slotNum) {
+        const key = `${state.currentGameId}_slot_${slotNum}`;
+        const data = await dbGet('states', key);
+        if (!data) {
+          showToast(`슬롯 ${slotNum}이 비어 있습니다.`);
+          return;
+        }
+
+        if (state.mode === 'ejs') {
+          try {
+            window.EJS_emulator?.gameManager?.loadState?.(new Uint8Array(data.stateData));
+            playTone(880, 0.09, 'triangle', 0.25);
+            showToast(`슬롯 ${slotNum} 상태를 불러왔습니다.`);
+            closeMenu();
+          } catch (e) {
+            showToast('세이브 복원 중 오류가 발생했습니다.');
+          }
+          return;
+        }
+
+        state.score = data.score || 0;
+        if (data.target) state.target = { ...data.target };
+        clearDrawLayer();
+        if (data.drawDataUrl) {
+          const img = new Image();
+          img.onload = () => drawCtx.drawImage(img, 0, 0);
+          img.src = data.drawDataUrl;
+        }
+        playTone(880, 0.09, 'triangle', 0.25);
+        showToast(`데모 슬롯 ${slotNum}을 불러왔습니다.`);
+        closeMenu();
+      }
+
+      async function renderSaveSlots() {
+        const slots = await Promise.all([1, 2, 3].map(s => dbGet('states', `${state.currentGameId}_slot_${s}`)));
+        saveSlotsContainer.innerHTML = [1, 2, 3].map((slot, idx) => {
+          const data = slots[idx];
+          const subtitle = data
+            ? (state.mode === 'ejs' ? `영구 저장 · ${data.savedAt}` : `점수 ${data.score} · ${data.savedAt}`)
+            : '저장된 데이터 없음';
+          return `
+            <div class="glass-card rounded-2xl p-3 flex items-center gap-3">
+              <div class="w-16 h-12 rounded-lg bg-black border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                ${data && data.thumbDataUrl
+                  ? `<img src="${data.thumbDataUrl}" alt="Slot ${slot}" class="w-full h-full object-cover" />`
+                  : `<span class="text-[10px] text-zinc-600 font-mono-tech">EMPTY</span>`
+                }
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-semibold text-white">슬롯 ${slot}</div>
+                <div class="text-[11px] text-zinc-400 truncate mt-0.5">${subtitle}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-save-slot="${slot}" class="px-2.5 py-1.5 rounded-lg bg-white text-black text-[11px] font-semibold hover:bg-zinc-200">저장</button>
+                <button data-load-slot="${slot}" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-zinc-200 text-[11px] font-medium hover:bg-white/20 ${data ? '' : 'opacity-40'}">로드</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        saveSlotsContainer.querySelectorAll('[data-save-slot]').forEach(btn => {
+          btn.addEventListener('click', () => saveToSlot(Number(btn.dataset.saveSlot)));
+        });
+        saveSlotsContainer.querySelectorAll('[data-load-slot]').forEach(btn => {
+          btn.addEventListener('click', () => loadFromSlot(Number(btn.dataset.loadSlot)));
+        });
+      }
+
+      document.getElementById('btn-export-sav').addEventListener('click', async () => {
+        try {
+          if (state.mode === 'ejs') {
+            const saveBuf = window.EJS_emulator?.gameManager?.getSaveFile?.();
+            if (!saveBuf) {
+              showToast('게임 내 세이브(.sav) 데이터가 아직 없습니다.');
+              return;
+            }
+            const blob = new Blob([saveBuf], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${state.currentGame}.sav`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`${state.currentGame}.sav 파일을 내보냈습니다.`);
+            return;
+          }
+          const payload = JSON.stringify({ score: state.score, drawDataUrl: drawLayer.toDataURL('image/png') });
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `demo.sav`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('데모 세이브를 내보냈습니다.');
+        } catch (e) {
+          showToast('세이브 내보내기 중 오류가 발생했습니다.');
+        }
+      });
+
+      savFileInput.addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        if (state.mode === 'ejs') {
+          reader.onload = async () => {
+            try {
+              const arr = new Uint8Array(reader.result);
+              window.EJS_emulator?.gameManager?.loadSaveFiles?.(arr);
+              await dbPut('sram', { gameId: state.currentGameId, data: arr, updatedAt: Date.now() });
+              showToast(`${file.name} 세이브를 적용했습니다.`);
+              closeMenu();
+            } catch (err) {
+              showToast('세이브 파일 적용에 실패했습니다.');
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        } else {
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              state.score = data.score || 0;
+              clearDrawLayer();
+              if (data.drawDataUrl) {
+                const img = new Image();
+                img.onload = () => drawCtx.drawImage(img, 0, 0);
+                img.src = data.drawDataUrl;
+              }
+              showToast('데모 세이브를 불러왔습니다.');
+              closeMenu();
+            } catch (err) {
+              showToast('올바른 세이브 파일이 아닙니다.');
+            }
+          };
+          reader.readAsText(file);
+        }
+      });
+
+      // ============================================================
+      // 8. 이벤트 바인딩
+      // ============================================================
+      romFileInput.addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (file) handleRomFile(file);
+      });
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropZone.classList.add('border-white/60', 'bg-white/10');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropZone.classList.remove('border-white/60', 'bg-white/10');
+        });
+      });
+      dropZone.addEventListener('drop', e => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleRomFile(file);
+      });
+
+      document.getElementById('btn-start-demo').addEventListener('click', startDemoGame);
+      document.getElementById('btn-cancel-load').addEventListener('click', exitToLauncher);
+      cornerMenuBtn.addEventListener('click', openMenu);
+      document.getElementById('btn-resume-top').addEventListener('click', closeMenu);
+      document.getElementById('btn-resume').addEventListener('click', closeMenu);
+      menuOverlay.addEventListener('click', e => { if (e.target === menuOverlay) closeMenu(); });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        if (state.mode === 'ejs') {
+          try { window.EJS_emulator?.gameManager?.restart?.(); } catch (e) {}
+        } else {
+          resetDemoState();
+        }
+        showToast('게임을 리셋했습니다.');
+        closeMenu();
+      });
+      document.getElementById('btn-exit-launcher').addEventListener('click', exitToLauncher);
+
+      document.querySelectorAll('.menu-tab').forEach(tabBtn => {
+        tabBtn.addEventListener('click', () => {
+          const targetTab = tabBtn.dataset.tab;
+          document.querySelectorAll('.menu-tab').forEach(b => {
+            const active = b.dataset.tab === targetTab;
+            b.className = `menu-tab py-2 rounded-xl text-xs font-medium transition ${active ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}`;
+          });
+          document.querySelectorAll('.tab-panel').forEach(p => {
+            p.classList.toggle('hidden', p.id !== `tab-${targetTab}`);
+          });
+        });
+      });
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.speed = Number(btn.dataset.speed);
+          document.getElementById('speed-badge').textContent = `${state.speed}x`;
+          document.querySelectorAll('.speed-btn').forEach(b => {
+            const active = Number(b.dataset.speed) === state.speed;
+            b.className = `speed-btn py-2 rounded-xl text-xs transition ${active ? 'font-semibold bg-white text-black' : 'font-medium bg-white/5 text-zinc-300 hover:bg-white/10'}`;
+          });
+          if (state.mode === 'ejs') {
+            try {
+              const gm = window.EJS_emulator?.gameManager;
+              gm?.setFastForwardRatio?.(state.speed);
+              gm?.toggleFastForward?.(state.speed > 1 ? 1 : 0);
+            } catch (e) {}
+          }
+          playTone(600 + state.speed * 80, 0.05, 'sine', 0.18);
+        });
+      });
+
+      const toggleVpadBtn = document.getElementById('toggle-vpad');
+      toggleVpadBtn.addEventListener('click', () => {
+        state.vpadEnabled = !state.vpadEnabled;
+        toggleVpadBtn.setAttribute('aria-checked', String(state.vpadEnabled));
+        toggleVpadBtn.classList.toggle('bg-white', state.vpadEnabled);
+        toggleVpadBtn.classList.toggle('bg-zinc-700', !state.vpadEnabled);
+        const knob = toggleVpadBtn.querySelector('span');
+        knob.classList.toggle('translate-x-5', state.vpadEnabled);
+        knob.classList.toggle('bg-black', state.vpadEnabled);
+        knob.classList.toggle('bg-white', !state.vpadEnabled);
+        virtualPad.classList.toggle('hidden', !state.vpadEnabled);
+        playTone(state.vpadEnabled ? 700 : 420, 0.05, 'sine', 0.15);
+      });
+
+      document.getElementById('btn-mic-blow').addEventListener('click', () => {
+        state.micEnergy = 1.0;
+        playMicNoise();
+        showToast('마이크 불기 신호 입력됨');
+      });
+
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.layout = btn.dataset.layout;
+          screenStage.className = `layout-${state.layout}`;
+          document.querySelectorAll('.layout-btn').forEach(b => {
+            const active = b.dataset.layout === state.layout;
+            b.className = `layout-btn py-2.5 rounded-xl text-xs transition ${active ? 'font-semibold bg-white text-black' : 'font-medium bg-white/5 text-zinc-300 hover:bg-white/10'}`;
+          });
+        });
+      });
+
+      document.getElementById('slider-gap').addEventListener('input', e => {
+        const px = `${e.target.value}px`;
+        document.documentElement.style.setProperty('--screen-gap', px);
+        document.getElementById('gap-value').textContent = px;
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          const cls = state.filter === 'pixelated' ? 'filter-pixelated' : 'filter-smooth';
+          topCanvas.className = `ds-canvas ${cls}`;
+          bottomCanvas.className = `ds-canvas ${cls}`;
+          ejsContainer.classList.toggle('ejs-filter-pixelated', state.filter === 'pixelated');
+          ejsContainer.classList.toggle('ejs-filter-smooth', state.filter === 'smooth');
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            const active = b.dataset.filter === state.filter;
+            b.className = `filter-btn py-2.5 rounded-xl text-xs transition ${active ? 'font-semibold bg-white text-black' : 'font-medium bg-white/5 text-zinc-300 hover:bg-white/10'}`;
+          });
+        });
+      });
+
+      document.querySelectorAll('.pos-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.iconPos = btn.dataset.pos;
+          cornerMenuBtn.className = state.iconPos;
+          document.querySelectorAll('.pos-btn').forEach(b => {
+            const active = b.dataset.pos === state.iconPos;
+            b.className = `pos-btn py-2 rounded-xl text-xs transition ${active ? 'font-semibold bg-white text-black' : 'font-medium bg-white/5 text-zinc-300 hover:bg-white/10'}`;
+          });
+        });
+      });
+
+      document.getElementById('slider-volume').addEventListener('input', e => {
+        const val = Number(e.target.value);
+        state.volume = val / 100;
+        document.getElementById('vol-value').textContent = `${val}%`;
+        if (state.mode === 'ejs' && !state.muted) {
+          try { window.EJS_emulator?.setVolume?.(state.volume); } catch (err) {}
+        }
+      });
+
+      const muteBtn = document.getElementById('btn-mute');
+      muteBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        muteBtn.textContent = state.muted ? '음소거 ON' : '음소거 OFF';
+        muteBtn.classList.toggle('bg-white', state.muted);
+        muteBtn.classList.toggle('text-black', state.muted);
+        if (state.mode === 'ejs') {
+          try { window.EJS_emulator?.setVolume?.(state.muted ? 0 : state.volume); } catch (err) {}
+        }
+      });
+
+      document.getElementById('slider-pad-opacity').addEventListener('input', e => {
+        const val = Number(e.target.value);
+        document.documentElement.style.setProperty('--pad-opacity', String(val / 100));
+        document.getElementById('pad-opacity-value').textContent = `${val}%`;
+      });
+      document.getElementById('slider-pad-scale').addEventListener('input', e => {
+        const val = Number(e.target.value);
+        document.documentElement.style.setProperty('--pad-scale', String(val / 100));
+        document.getElementById('pad-scale-value').textContent = `${val}%`;
+      });
+
+      const EJS_KEY_MAP = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
+      document.querySelectorAll('.pad-btn').forEach(btn => {
+        const key = btn.dataset.key;
+        const press = e => {
+          e.preventDefault();
+          btn.classList.add('active');
+          state.activeButtons.add(key);
+          if (state.mode === 'ejs' && key in EJS_KEY_MAP) {
+            try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[key], 1); } catch (err) {}
+          }
+          playTone(480, 0.03, 'square', 0.12);
+        };
+        const release = e => {
+          e.preventDefault();
+          btn.classList.remove('active');
+          state.activeButtons.delete(key);
+          if (state.mode === 'ejs' && key in EJS_KEY_MAP) {
+            try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[key], 0); } catch (err) {}
+          }
+        };
+        btn.addEventListener('pointerdown', press);
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') syncSramToDB();
+      });
+
+      window.onload = async function () {
+        await openDB().catch(() => {});
+        await renderLibrary();
+        spawnTarget();
+      };
+    })();
+  </script>
+</body>
+</html>
