@@ -1,0 +1,12 @@
+{
+  "appId": "com.dstouch.emulator",
+  "appName": "DS TOUCH",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#070708"
+  }
+}
