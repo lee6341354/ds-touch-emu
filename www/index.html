@@ -1017,7 +1017,8 @@
         if (!title) return;
         if (rom) {
           title.textContent = rom.name;
-          sub.textContent = `${formatSize(rom.size)} · ${rom.lastPlayedLabel || '방금 추가됨'} · ${lib.current + 1}/${lib.roms.length}`;
+          const dateLabel = rom.lastPlayedLabel || (rom.addedLabel ? `추가 ${rom.addedLabel}` : '방금 추가됨');
+          sub.textContent = `${formatSize(rom.size)} · ${dateLabel} · ${lib.current + 1}/${lib.roms.length}`;
           actions.innerHTML = `
             <button type="button" data-act="play" class="btn-play"><span class="btn-play-ic"><svg class="ic"><use href="#i-play"/></svg></span>플레이</button>
             <button type="button" data-act="del" title="라이브러리에서 삭제" aria-label="삭제" class="w-12 h-12 rounded-full glass-card flex items-center justify-center text-zinc-400 hover:text-red-300 hover:bg-red-500/20"><svg class="ic"><use href="#i-trash"/></svg></button>`;
@@ -1137,7 +1138,7 @@
       async function renderLibrary() {
         try {
           const roms = await dbGetAll('roms');
-          roms.sort((a, b) => (b.lastPlayedAt || 0) - (a.lastPlayedAt || 0));
+          roms.sort((a, b) => (b.lastPlayedAt || b.addedAt || 0) - (a.lastPlayedAt || a.addedAt || 0));
           lib.roms = roms;
 
           const totalBytes = roms.reduce((acc, r) => acc + (r.size || 0), 0);
@@ -1490,16 +1491,28 @@
         try {
           const buffer = await file.arrayBuffer();
           const cleanName = file.name.replace(/\.(nds|zip)$/i, '');
+          const addedAt = Date.now();
           const romRecord = {
             id: file.name,
             name: cleanName,
             size: file.size,
             buffer,
-            lastPlayedAt: Date.now(),
-            lastPlayedLabel: new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+            addedAt,
+            addedLabel: new Date(addedAt).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
           };
           await dbPut('roms', romRecord);
-          await launchRomRecord(romRecord);
+          lib.selectedId = romRecord.id;
+          if (state.mode === 'ejs') await cleanupEjsInstance();
+          stopDemoLoop();
+          state.running = false;
+          state.paused = false;
+          state.mode = 'demo';
+          menuOverlay.classList.add('hidden');
+          lidOverlay.classList.add('hidden');
+          gameView.classList.add('hidden');
+          launcherView.classList.remove('hidden');
+          await renderLibrary();
+          showToast('게임칩을 라이브러리에 추가했습니다. 칩을 누르면 실행됩니다.');
         } catch (err) {
           showToast('파일 저장 중 오류가 발생했습니다.');
         }
