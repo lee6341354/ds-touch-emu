@@ -108,6 +108,7 @@
     }
 
     #screen-stage.layout-vertical { flex-direction: column; }
+    #screen-stage.layout-vertical.left-handed { flex-direction: column-reverse; }
     #screen-stage.layout-vertical .screen-slot {
       aspect-ratio: 4 / 3;
       max-width: 100%;
@@ -117,6 +118,7 @@
     }
 
     #screen-stage.layout-horizontal { flex-direction: row; }
+    #screen-stage.layout-horizontal.left-handed { flex-direction: row-reverse; }
     #screen-stage.layout-horizontal .screen-slot {
       aspect-ratio: 4 / 3;
       max-height: 100%;
@@ -2217,11 +2219,15 @@
         return window.innerWidth >= window.innerHeight ? 'horizontal' : 'vertical';
       }
 
-      const CORE_LAYOUTS = { vertical: 'top/bottom', horizontal: 'left/right' };
+      const CORE_LAYOUTS = {
+        vertical: { normal: 'top/bottom', reversed: 'bottom/top' },
+        horizontal: { normal: 'left/right', reversed: 'right/left' }
+      };
       let lastCoreLayout = null;
 
       function applyCoreLayout(force) {
-        const value = CORE_LAYOUTS[effectiveLayout()];
+        const layout = CORE_LAYOUTS[effectiveLayout()];
+        const value = state.leftHanded ? layout.reversed : layout.normal;
         if (!force && value === lastCoreLayout) return;
         try {
           window.EJS_emulator?.gameManager?.setVariable?.('desmume_screens_layout', value);
@@ -2230,7 +2236,7 @@
       }
 
       function applyStageLayout() {
-        screenStage.className = `layout-${effectiveLayout()}`;
+        screenStage.className = `layout-${effectiveLayout()}${state.leftHanded ? ' left-handed' : ''}`;
         if (state.mode === 'ejs') applyCoreLayout();
       }
 
@@ -2366,8 +2372,12 @@
         const W = window.innerWidth, H = window.innerHeight;
         const s = Math.min(W / totW, H / totH);
         const cells = info.horizontal
-          ? [{ cx: 96, cy: 128, fx: 0, fy: 0 }, { cx: 288, cy: 128, fx: 256, fy: 0 }]
-          : [{ cx: 96, cy: 128, fx: 0, fy: 0 }, { cx: 96, cy: 384, fx: 0, fy: 192 }];
+          ? (state.leftHanded
+            ? [{ cx: 96, cy: 128, fx: 256, fy: 0 }, { cx: 288, cy: 128, fx: 0, fy: 0 }]
+            : [{ cx: 96, cy: 128, fx: 0, fy: 0 }, { cx: 288, cy: 128, fx: 256, fy: 0 }])
+          : (state.leftHanded
+            ? [{ cx: 96, cy: 128, fx: 0, fy: 192 }, { cx: 96, cy: 384, fx: 0, fy: 0 }]
+            : [{ cx: 96, cy: 128, fx: 0, fy: 0 }, { cx: 96, cy: 384, fx: 0, fy: 192 }]);
         return { s, ox: (W - totW * s) / 2, oy: (H - totH * s) / 2, cells };
       }
 
@@ -2535,6 +2545,7 @@
         state.leftHanded = !state.leftHanded;
         try { localStorage.setItem(LEFT_HANDED_KEY, String(state.leftHanded)); } catch (err) {}
         renderLeftHandedToggle();
+        applyStageLayout();
         renderIconPos();
       });
       renderLeftHandedToggle();
