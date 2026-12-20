@@ -280,19 +280,11 @@
       color: #09090b;
       filter: brightness(1.25);
     }
-    .dpad-circle { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(24,24,27,.96) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(255,255,255,.19) 0deg 44deg, rgba(255,255,255,.12) 45deg 89deg, rgba(255,255,255,.19) 90deg 134deg, rgba(255,255,255,.12) 135deg 179deg, rgba(255,255,255,.19) 180deg 224deg, rgba(255,255,255,.12) 225deg 269deg, rgba(255,255,255,.19) 270deg 314deg, rgba(255,255,255,.12) 315deg 359deg); border: 1px solid rgba(255,255,255,.32); box-shadow: inset 0 1px 5px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.24); }
-    .dpad-direction { position: absolute; z-index: 1; width: 40px; height: 40px; border-radius: 50%; font-size: 17px; line-height: 1; }
-    .dpad-direction.up { top: 2px; left: 50%; margin-left: -20px; }
-    .dpad-direction.up-right { top: 14px; right: 14px; }
-    .dpad-direction.right { top: 50%; right: 2px; margin-top: -20px; }
-    .dpad-direction.down-right { right: 14px; bottom: 14px; }
-    .dpad-direction.down { bottom: 2px; left: 50%; margin-left: -20px; }
-    .dpad-direction.down-left { bottom: 14px; left: 14px; }
-    .dpad-direction.left { top: 50%; left: 2px; margin-top: -20px; }
-    .dpad-direction.up-left { top: 14px; left: 14px; }
-    html.light .dpad-circle { background: radial-gradient(circle, rgba(39,39,42,.96) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(0,0,0,.14) 0deg 44deg, rgba(0,0,0,.07) 45deg 89deg, rgba(0,0,0,.14) 90deg 134deg, rgba(0,0,0,.07) 135deg 179deg, rgba(0,0,0,.14) 180deg 224deg, rgba(0,0,0,.07) 225deg 269deg, rgba(0,0,0,.14) 270deg 314deg, rgba(0,0,0,.07) 315deg 359deg); border-color: rgba(0,0,0,.22); }
-    html.light .dpad-direction { color: #27272a; background: rgba(255,255,255,.72); border-color: rgba(0,0,0,.2); }
-    html.light .dpad-direction.active { color: #09090b; background: #fff; }
+    .dpad-stick { position: absolute; inset: 0; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle, rgba(24,24,27,.96) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(255,255,255,.19) 0deg 44deg, rgba(255,255,255,.12) 45deg 89deg, rgba(255,255,255,.19) 90deg 134deg, rgba(255,255,255,.12) 135deg 179deg, rgba(255,255,255,.19) 180deg 224deg, rgba(255,255,255,.12) 225deg 269deg, rgba(255,255,255,.19) 270deg 314deg, rgba(255,255,255,.12) 315deg 359deg); border: 1px solid rgba(255,255,255,.32); box-shadow: inset 0 1px 5px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.24); }
+    .dpad-stick-knob { position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; background: linear-gradient(145deg, rgba(255,255,255,.42), rgba(255,255,255,.13)); border: 1px solid rgba(255,255,255,.48); box-shadow: 0 2px 8px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.25); transition: background .08s ease; }
+    .dpad-stick.active .dpad-stick-knob { background: linear-gradient(145deg, rgba(255,255,255,.65), rgba(255,255,255,.3)); }
+    html.light .dpad-stick { background: radial-gradient(circle, rgba(39,39,42,.92) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(0,0,0,.14) 0deg 44deg, rgba(0,0,0,.07) 45deg 89deg, rgba(0,0,0,.14) 90deg 134deg, rgba(0,0,0,.07) 135deg 179deg, rgba(0,0,0,.14) 180deg 224deg, rgba(0,0,0,.07) 225deg 269deg, rgba(0,0,0,.14) 270deg 314deg, rgba(0,0,0,.07) 315deg 359deg); border-color: rgba(0,0,0,.22); }
+    html.light .dpad-stick-knob { background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(212,212,216,.9)); border-color: rgba(0,0,0,.2); }
 
     input[type="range"] {
       -webkit-appearance: none;
@@ -593,16 +585,8 @@
       <button data-key="R" class="pad-btn pointer-events-auto fixed top-16 right-4 px-5 py-2.5 rounded-xl text-xs">R</button>
 
       <div class="pad-cluster left-5 bottom-16 w-36 h-36">
-        <div class="dpad-circle" aria-label="8방향 방향 패드">
-          <button data-key="UP" aria-label="위" class="pad-btn dpad-direction up"><svg class="ic"><use href="#i-up"/></svg></button>
-          <button data-key="UP+RIGHT" aria-label="오른쪽 위" class="pad-btn dpad-direction up-right">↗</button>
-          <button data-key="RIGHT" aria-label="오른쪽" class="pad-btn dpad-direction right"><svg class="ic"><use href="#i-right"/></svg></button>
-          <button data-key="DOWN+RIGHT" aria-label="오른쪽 아래" class="pad-btn dpad-direction down-right">↘</button>
-          <button data-key="DOWN" aria-label="아래" class="pad-btn dpad-direction down"><svg class="ic"><use href="#i-down"/></svg></button>
-          <button data-key="DOWN+LEFT" aria-label="왼쪽 아래" class="pad-btn dpad-direction down-left">↙</button>
-          <button data-key="LEFT" aria-label="왼쪽" class="pad-btn dpad-direction left"><svg class="ic"><use href="#i-left"/></svg></button>
-          <button data-key="UP+LEFT" aria-label="왼쪽 위" class="pad-btn dpad-direction up-left">↖</button>
-          <div class="absolute inset-0 m-auto w-6 h-6 rounded-full border border-white/20 pointer-events-none"></div>
+        <div id="dpad-stick" class="dpad-stick" role="application" aria-label="터치 8방향 조이스틱">
+          <div id="dpad-stick-knob" class="dpad-stick-knob"></div>
         </div>
       </div>
 
@@ -2751,34 +2735,108 @@
       const EJS_KEY_MAP = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
       document.querySelectorAll('.pad-btn').forEach(btn => {
         const key = btn.dataset.key;
-        const keys = key.split('+');
         const press = e => {
           e.preventDefault();
           try { btn.setPointerCapture(e.pointerId); } catch (err) {}
           btn.classList.add('active');
-          keys.forEach(direction => {
-            state.activeButtons.add(direction);
-            if (state.mode === 'ejs' && direction in EJS_KEY_MAP) {
-              try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[direction], 1); } catch (err) {}
-            }
-          });
+          state.activeButtons.add(key);
+          if (state.mode === 'ejs' && key in EJS_KEY_MAP) {
+            try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[key], 1); } catch (err) {}
+          }
           playTone(480, 0.03, 'square', 0.12);
         };
         const release = e => {
+          if (!btn.classList.contains('active')) return;
           e.preventDefault();
           btn.classList.remove('active');
-          keys.forEach(direction => {
-            state.activeButtons.delete(direction);
-            if (state.mode === 'ejs' && direction in EJS_KEY_MAP) {
-              try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[direction], 0); } catch (err) {}
-            }
-          });
+          state.activeButtons.delete(key);
+          if (state.mode === 'ejs' && key in EJS_KEY_MAP) {
+            try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[key], 0); } catch (err) {}
+          }
         };
         btn.addEventListener('pointerdown', press);
         btn.addEventListener('pointerup', release);
         btn.addEventListener('pointercancel', release);
         btn.addEventListener('lostpointercapture', release);
       });
+
+      const dpadStick = document.getElementById('dpad-stick');
+      const dpadStickKnob = document.getElementById('dpad-stick-knob');
+      let dpadPointerId = null;
+      const activeDpadDirections = new Set();
+      const D_PAD_SECTORS = {
+        '-4': ['LEFT'], '-3': ['UP', 'LEFT'], '-2': ['UP'], '-1': ['UP', 'RIGHT'],
+        '0': ['RIGHT'], '1': ['DOWN', 'RIGHT'], '2': ['DOWN'], '3': ['DOWN', 'LEFT'], '4': ['LEFT']
+      };
+
+      function setDpadDirections(nextDirections) {
+        activeDpadDirections.forEach(direction => {
+          if (nextDirections.has(direction)) return;
+          activeDpadDirections.delete(direction);
+          state.activeButtons.delete(direction);
+          if (state.mode === 'ejs' && direction in EJS_KEY_MAP) {
+            try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[direction], 0); } catch (err) {}
+          }
+        });
+        nextDirections.forEach(direction => {
+          if (activeDpadDirections.has(direction)) return;
+          activeDpadDirections.add(direction);
+          state.activeButtons.add(direction);
+          if (state.mode === 'ejs' && direction in EJS_KEY_MAP) {
+            try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[direction], 1); } catch (err) {}
+          }
+        });
+      }
+
+      function updateTouchStick(e) {
+        const rect = dpadStick.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const maxTravel = rect.width * 0.31;
+        let x = (e.clientX - centerX) / maxTravel;
+        let y = (e.clientY - centerY) / maxTravel;
+        const magnitude = Math.hypot(x, y);
+        if (magnitude > 1) { x /= magnitude; y /= magnitude; }
+        const knobTravel = Math.min(magnitude, 1) * maxTravel;
+        const angle = Math.atan2(y, x);
+        dpadStickKnob.style.transform = `translate(calc(-50% + ${Math.cos(angle) * knobTravel}px), calc(-50% + ${Math.sin(angle) * knobTravel}px))`;
+        dpadStick.classList.toggle('active', magnitude >= 0.18);
+
+        if (magnitude < 0.18) {
+          setDpadDirections(new Set());
+          return;
+        }
+        const sector = Math.round(angle / (Math.PI / 4));
+        setDpadDirections(new Set(D_PAD_SECTORS[String(sector)] || []));
+      }
+
+      function resetTouchStick() {
+        dpadPointerId = null;
+        dpadStick.classList.remove('active');
+        dpadStickKnob.style.transform = 'translate(-50%, -50%)';
+        setDpadDirections(new Set());
+      }
+
+      dpadStick.addEventListener('pointerdown', e => {
+        if (dpadPointerId !== null || !state.vpadEnabled) return;
+        e.preventDefault();
+        dpadPointerId = e.pointerId;
+        try { dpadStick.setPointerCapture(e.pointerId); } catch (err) {}
+        updateTouchStick(e);
+      });
+      dpadStick.addEventListener('pointermove', e => {
+        if (e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        updateTouchStick(e);
+      });
+      const releaseTouchStick = e => {
+        if (e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        resetTouchStick();
+      };
+      dpadStick.addEventListener('pointerup', releaseTouchStick);
+      dpadStick.addEventListener('pointercancel', releaseTouchStick);
+      dpadStick.addEventListener('lostpointercapture', releaseTouchStick);
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
