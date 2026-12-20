@@ -258,6 +258,7 @@
     .btn-exit-launcher:hover { background: rgba(239, 68, 68, 0.2); color: #fecaca; }
     html.light .btn-exit-launcher { background: rgba(220, 38, 38, 0.07); border-color: rgba(220, 38, 38, 0.25); color: #b91c1c; }
     html.light .btn-exit-launcher:hover { background: rgba(220, 38, 38, 0.13); color: #991b1b; }
+    #launcher-view.launcher-drop-active { outline: 2px dashed #3b8fd9; outline-offset: -10px; }
 
     /* 런처 카트리지 캐러셀: 중앙 카드가 크게, 좌우는 기울어 작게 */
     .cart-stage { position: relative; padding: 12px 0 4px; }
@@ -412,8 +413,8 @@
         <button id="btn-theme" type="button" aria-label="테마 전환" title="테마 전환" class="w-9 h-9 rounded-full glass-card flex items-center justify-center text-zinc-300 hover:text-white">
           <svg class="ic"><use id="theme-icon-use" href="#i-moon"/></svg>
         </button>
-        <button id="btn-info" type="button" aria-label="안내 보기" aria-expanded="false" class="w-9 h-9 rounded-full glass-card flex items-center justify-center text-zinc-300 hover:text-white">
-          <svg class="ic"><use href="#i-info"/></svg>
+        <button id="btn-main-settings" type="button" aria-label="환경 설정" title="환경 설정" class="w-9 h-9 rounded-full glass-card flex items-center justify-center text-zinc-300 hover:text-white">
+          <svg class="ic"><use href="#i-settings"/></svg>
         </button>
         <label for="rom-file-input" class="cursor-pointer h-9 px-3.5 rounded-full glass-card flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white active:scale-95 transition">
           <svg class="ic"><use href="#i-plus"/></svg>
@@ -421,18 +422,6 @@
         </label>
       </div>
     </header>
-
-    <!-- 드래그 앤 드롭 안내 -->
-    <section id="info-section" class="mt-5 shrink-0 hidden">
-      <label for="rom-file-input" id="drop-zone" class="block glass-card rounded-2xl p-4 border-dashed border-white/20 cursor-pointer text-center hover:border-white/40 transition">
-        <div class="text-xs sm:text-sm font-medium text-zinc-200">
-          <span class="text-white font-semibold">.nds 파일</span>을 한 번만 추가하면 앱 내부에 자동 보관됩니다
-        </div>
-        <div class="text-[11px] text-zinc-500 mt-1">
-          다음부터는 아래 라이브러리에서 터치 한 번으로 바로 실행 · 세이브 자동 영구 저장
-        </div>
-      </label>
-    </section>
 
     <!-- 내 게임 라이브러리 (IndexedDB 영구 보관) -->
     <section class="mt-6 flex-1 flex flex-col min-h-0">
@@ -528,7 +517,7 @@
     <div class="glass-panel w-full max-w-md max-h-[88vh] rounded-3xl flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
         <div class="min-w-0 flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold tracking-wider text-zinc-200">PAUSED</span>
+          <span id="menu-status-label" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold tracking-wider text-zinc-200">PAUSED</span>
           <h3 id="menu-game-title" class="text-sm font-semibold text-white truncate">DS TOUCH DEMO</h3>
         </div>
         <button id="btn-resume-top" class="px-3.5 py-1.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 active:scale-95 transition shrink-0 flex items-center gap-1.5">
@@ -536,7 +525,7 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-5 gap-1 p-2 bg-black/30 border-b border-white/10 shrink-0">
+      <div id="menu-tab-bar" class="grid grid-cols-5 gap-1 p-2 bg-black/30 border-b border-white/10 shrink-0">
         <button data-tab="quick" class="menu-tab py-2 rounded-xl text-[11px] font-medium bg-white text-black transition flex flex-col items-center gap-1"><svg class="ic"><use href="#i-bolt"/></svg>빠른 제어</button>
         <button data-tab="save" class="menu-tab py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition flex flex-col items-center gap-1"><svg class="ic"><use href="#i-save"/></svg>세이브</button>
         <button data-tab="display" class="menu-tab py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition flex flex-col items-center gap-1"><svg class="ic"><use href="#i-display"/></svg>화면</button>
@@ -740,7 +729,7 @@
               </button>
             </div>
           </div>
-          <div class="glass-card rounded-2xl p-4 space-y-2">
+          <div id="system-exit-card" class="glass-card rounded-2xl p-4 space-y-2">
             <div class="text-xs font-medium text-white">런처 복귀</div>
             <div class="text-[11px] text-zinc-400">현재 게임을 종료하고 게임 선택 화면으로 돌아갑니다.</div>
             <button id="btn-exit-launcher" class="btn-exit-launcher w-full py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition"><svg class="ic"><use href="#i-exit"/></svg>런처로 나가기</button>
@@ -912,6 +901,7 @@
         activeButtons: new Set(),
         target: { x: 128, y: 96, r: 16, pulse: 0 }
       };
+      let launcherSettingsMode = false;
 
       const launcherView = document.getElementById('launcher-view');
       const gameView = document.getElementById('game-view');
@@ -936,12 +926,7 @@
       const romFileInput = document.getElementById('rom-file-input');
       const thumbnailFileInput = document.getElementById('thumbnail-file-input');
       const savFileInput = document.getElementById('sav-file-input');
-      const dropZone = document.getElementById('drop-zone');
-      const infoBtn = document.getElementById('btn-info');
-      infoBtn.addEventListener('click', () => {
-        const hidden = document.getElementById('info-section').classList.toggle('hidden');
-        infoBtn.setAttribute('aria-expanded', String(!hidden));
-      });
+      const dropZone = launcherView;
 
       const drawLayer = document.createElement('canvas');
       drawLayer.width = 256;
@@ -1508,7 +1493,53 @@
         playTone(420, 0.04, 'sine', 0.15);
       }
 
+      function selectMenuTab(targetTab) {
+        document.querySelectorAll('.menu-tab').forEach(button => {
+          const active = button.dataset.tab === targetTab;
+          const hidden = launcherSettingsMode && (button.dataset.tab === 'quick' || button.dataset.tab === 'save');
+          button.className = `menu-tab py-2 rounded-xl text-[11px] font-medium transition flex flex-col items-center gap-1 ${hidden ? 'hidden' : ''} ${active ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}`;
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${targetTab}`);
+        });
+      }
+
+      function openLauncherSettings() {
+        if (state.running) return openMenu();
+        launcherSettingsMode = true;
+        document.getElementById('menu-status-label').textContent = 'SETTINGS';
+        menuGameTitle.textContent = '환경 설정';
+        document.getElementById('btn-resume-top').innerHTML = '<svg class="ic"><use href="#i-x"/></svg>닫기';
+        const tabBar = document.getElementById('menu-tab-bar');
+        tabBar.classList.remove('grid-cols-5');
+        tabBar.classList.add('grid-cols-3');
+        document.querySelectorAll('.menu-tab').forEach(button => {
+          button.classList.toggle('hidden', button.dataset.tab === 'quick' || button.dataset.tab === 'save');
+        });
+        document.getElementById('system-exit-card').classList.add('hidden');
+        selectMenuTab('display');
+        menuOverlay.classList.remove('hidden');
+      }
+
+      function closeLauncherSettings() {
+        launcherSettingsMode = false;
+        menuOverlay.classList.add('hidden');
+        document.getElementById('menu-status-label').textContent = 'PAUSED';
+        menuGameTitle.textContent = state.currentGame;
+        document.getElementById('btn-resume-top').innerHTML = '<svg class="ic"><use href="#i-play"/></svg>재개';
+        const tabBar = document.getElementById('menu-tab-bar');
+        tabBar.classList.remove('grid-cols-3');
+        tabBar.classList.add('grid-cols-5');
+        document.querySelectorAll('.menu-tab').forEach(button => button.classList.remove('hidden'));
+        document.getElementById('system-exit-card').classList.remove('hidden');
+        selectMenuTab('quick');
+      }
+
       function closeMenu() {
+        if (launcherSettingsMode) {
+          closeLauncherSettings();
+          return;
+        }
         state.paused = false;
         if (state.mode === 'ejs') {
           try { window.EJS_emulator?.play?.(); } catch (e) {}
@@ -1993,13 +2024,13 @@
       ['dragenter', 'dragover'].forEach(evt => {
         dropZone.addEventListener(evt, e => {
           e.preventDefault();
-          dropZone.classList.add('border-white/60', 'bg-white/10');
+          dropZone.classList.add('launcher-drop-active');
         });
       });
       ['dragleave', 'drop'].forEach(evt => {
         dropZone.addEventListener(evt, e => {
           e.preventDefault();
-          dropZone.classList.remove('border-white/60', 'bg-white/10');
+          dropZone.classList.remove('launcher-drop-active');
         });
       });
       dropZone.addEventListener('drop', e => {
@@ -2009,6 +2040,7 @@
 
       document.getElementById('btn-start-demo').addEventListener('click', startDemoGame);
       document.getElementById('btn-cancel-load').addEventListener('click', exitToLauncher);
+      document.getElementById('btn-main-settings').addEventListener('click', openLauncherSettings);
       cornerMenuBtn.addEventListener('click', openMenu);
       document.getElementById('btn-resume-top').addEventListener('click', closeMenu);
       document.getElementById('btn-resume').addEventListener('click', closeMenu);
@@ -2038,18 +2070,7 @@
       });
       document.getElementById('btn-exit-launcher').addEventListener('click', exitToLauncher);
 
-      document.querySelectorAll('.menu-tab').forEach(tabBtn => {
-        tabBtn.addEventListener('click', () => {
-          const targetTab = tabBtn.dataset.tab;
-          document.querySelectorAll('.menu-tab').forEach(b => {
-            const active = b.dataset.tab === targetTab;
-            b.className = `menu-tab py-2 rounded-xl text-[11px] font-medium transition flex flex-col items-center gap-1 ${active ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}`;
-          });
-          document.querySelectorAll('.tab-panel').forEach(p => {
-            p.classList.toggle('hidden', p.id !== `tab-${targetTab}`);
-          });
-        });
-      });
+      document.querySelectorAll('.menu-tab').forEach(tabBtn => tabBtn.addEventListener('click', () => selectMenuTab(tabBtn.dataset.tab)));
 
       document.querySelectorAll('.speed-btn').forEach(btn => {
         btn.addEventListener('click', () => {
