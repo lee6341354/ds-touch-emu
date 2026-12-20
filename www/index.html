@@ -68,6 +68,70 @@
       border-color: rgba(255, 255, 255, 0.18);
     }
 
+    /* 설정 탭의 그룹은 카드 대신 정돈된 평면 목록으로 표시 */
+    #menu-overlay .tab-panel .glass-card:not(button) {
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      transition: none;
+    }
+    #menu-overlay .tab-panel .glass-card:not(button):hover {
+      background: transparent;
+      border-color: transparent;
+    }
+    #menu-overlay .tab-panel > .glass-card:not(button),
+    #menu-overlay .tab-panel #save-slots-container > .glass-card {
+      padding-left: 0;
+      padding-right: 0;
+      border-bottom: 1px solid var(--border-glass);
+    }
+    #menu-overlay .tab-panel .theme-btn,
+    #menu-overlay .tab-panel .layout-btn,
+    #menu-overlay .tab-panel .crot-btn,
+    #menu-overlay .tab-panel .filter-btn,
+    #menu-overlay .tab-panel .speed-btn {
+      border: 0 !important;
+      border-bottom: 2px solid transparent !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #a1a1aa !important;
+      padding-left: 0.35rem;
+      padding-right: 0.35rem;
+    }
+    #menu-overlay .tab-panel .theme-btn:hover,
+    #menu-overlay .tab-panel .layout-btn:hover,
+    #menu-overlay .tab-panel .crot-btn:hover,
+    #menu-overlay .tab-panel .filter-btn:hover,
+    #menu-overlay .tab-panel .speed-btn:hover { color: #f4f4f5 !important; }
+    #menu-overlay .tab-panel .theme-btn.font-semibold,
+    #menu-overlay .tab-panel .layout-btn.font-semibold,
+    #menu-overlay .tab-panel .crot-btn.font-semibold,
+    #menu-overlay .tab-panel .filter-btn.font-semibold,
+    #menu-overlay .tab-panel .speed-btn.font-semibold {
+      color: #f4f4f5 !important;
+      border-bottom-color: #f4f4f5 !important;
+    }
+    html.light #menu-overlay .tab-panel .theme-btn,
+    html.light #menu-overlay .tab-panel .layout-btn,
+    html.light #menu-overlay .tab-panel .crot-btn,
+    html.light #menu-overlay .tab-panel .filter-btn,
+    html.light #menu-overlay .tab-panel .speed-btn { color: #71717a !important; }
+    html.light #menu-overlay .tab-panel .theme-btn:hover,
+    html.light #menu-overlay .tab-panel .layout-btn:hover,
+    html.light #menu-overlay .tab-panel .crot-btn:hover,
+    html.light #menu-overlay .tab-panel .filter-btn:hover,
+    html.light #menu-overlay .tab-panel .speed-btn:hover { color: #18181b !important; }
+    html.light #menu-overlay .tab-panel .theme-btn.font-semibold,
+    html.light #menu-overlay .tab-panel .layout-btn.font-semibold,
+    html.light #menu-overlay .tab-panel .crot-btn.font-semibold,
+    html.light #menu-overlay .tab-panel .filter-btn.font-semibold,
+    html.light #menu-overlay .tab-panel .speed-btn.font-semibold {
+      color: #18181b !important;
+      border-bottom-color: #18181b !important;
+    }
+
     /* 듀얼 스크린 레이아웃 컨테이너 (데모 모드용) */
     #screen-stage {
       display: flex;
@@ -229,7 +293,6 @@
     html.light .dpad-circle { background: radial-gradient(circle, rgba(39,39,42,.96) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(0,0,0,.14) 0deg 44deg, rgba(0,0,0,.07) 45deg 89deg, rgba(0,0,0,.14) 90deg 134deg, rgba(0,0,0,.07) 135deg 179deg, rgba(0,0,0,.14) 180deg 224deg, rgba(0,0,0,.07) 225deg 269deg, rgba(0,0,0,.14) 270deg 314deg, rgba(0,0,0,.07) 315deg 359deg); border-color: rgba(0,0,0,.22); }
     html.light .dpad-direction { color: #27272a; background: rgba(255,255,255,.72); border-color: rgba(0,0,0,.2); }
     html.light .dpad-direction.active { color: #09090b; background: #fff; }
-    }
 
     input[type="range"] {
       -webkit-appearance: none;
