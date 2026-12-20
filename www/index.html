@@ -159,15 +159,18 @@
     #corner-menu-btn.pos-tr { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
     #corner-menu-btn.pos-bl { bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left)); }
     #corner-menu-btn.pos-br { bottom: max(14px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); }
-    #mic-hold-btn { position: fixed; z-index: 40; width: 40px; height: 40px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #e4e4e7; background: rgba(24, 24, 27, 0.78); border: 1px solid rgba(255, 255, 255, 0.24); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0.72; touch-action: none; user-select: none; -webkit-user-select: none; transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease; }
+    #mic-hold-btn { position: fixed; z-index: 40; width: 44px; height: 44px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #ffffff; background: rgba(24, 24, 27, 0.75); border: 1px solid rgba(255, 255, 255, 0.24); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0.32; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.2s ease, transform 0.15s ease, background 0.2s ease; }
     #mic-hold-btn.hidden { display: none; }
     #mic-hold-btn.pos-tl { top: max(16px, env(safe-area-inset-top)); left: calc(max(14px, env(safe-area-inset-left)) + 52px); }
     #mic-hold-btn.pos-tr { top: max(16px, env(safe-area-inset-top)); right: calc(max(14px, env(safe-area-inset-right)) + 52px); }
     #mic-hold-btn.pos-bl { bottom: max(16px, env(safe-area-inset-bottom)); left: calc(max(14px, env(safe-area-inset-left)) + 52px); }
     #mic-hold-btn.pos-br { bottom: max(16px, env(safe-area-inset-bottom)); right: calc(max(14px, env(safe-area-inset-right)) + 52px); }
-    #mic-hold-btn.is-active { color: #fff; background: rgba(14, 165, 233, 0.92); border-color: rgba(255, 255, 255, 0.75); opacity: 1; transform: scale(0.94); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25); }
-    html.light #mic-hold-btn { color: #3f3f46; background: rgba(255, 255, 255, 0.9); border-color: rgba(0, 0, 0, 0.16); }
-    html.light #mic-hold-btn.is-active { color: #fff; background: #0284c7; border-color: #0369a1; }
+    #mic-hold-btn:hover, #mic-hold-btn:active, #mic-hold-btn.is-active { color: #fff; background: rgba(39, 39, 42, 0.92); border-color: rgba(255, 255, 255, 0.24); opacity: 0.96; transform: scale(1.04); box-shadow: none; }
+    html.light #mic-hold-btn { color: #fff; background: rgba(24, 24, 27, 0.75); border-color: rgba(255, 255, 255, 0.24); }
+    html.light #mic-hold-btn:hover, html.light #mic-hold-btn:active, html.light #mic-hold-btn.is-active { color: #fff; background: rgba(39, 39, 42, 0.92); }
+    #speed-indicator { position: fixed; z-index: 35; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none; padding: 7px 12px; border-radius: 9999px; color: #fff; background: rgba(24, 24, 27, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-family: var(--font); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+    #speed-indicator.hidden { display: none; }
+    html.light #speed-indicator { color: #27272a; background: rgba(255, 255, 255, 0.9); border-color: rgba(0, 0, 0, 0.12); }
 
     /* 커스텀 가상 패드 */
     #virtual-pad {
@@ -461,6 +464,7 @@
     <canvas id="ejs-mirror" class="hidden fixed inset-0 z-[12] w-full h-full pointer-events-none"></canvas>
     <div id="ejs-touch-layer" class="fixed inset-0 z-[15]"></div>
     <div id="touch-marker" aria-hidden="true" class="hidden"></div>
+    <div id="speed-indicator" class="hidden" aria-live="polite"></div>
 
     <!-- NDS 코어 로딩 오버레이 -->
     <div id="ejs-loading-overlay" class="hidden fixed inset-0 z-20 bg-[#070708]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
@@ -723,6 +727,15 @@
         <!-- TAB 5: 시스템 -->
         <div id="tab-system" class="tab-panel hidden space-y-4">
           <div class="text-[11px] text-zinc-400">조작 환경과 시스템 동작을 설정합니다.</div>
+          <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-medium text-white">왼손잡이 모드</div>
+              <div class="text-[11px] text-zinc-400 mt-1">화면 모서리의 메뉴·마이크 아이콘을 반대편에 배치합니다.</div>
+            </div>
+            <button id="toggle-left-handed" type="button" role="switch" aria-label="왼손잡이 모드" aria-checked="false" class="w-12 h-7 rounded-full bg-zinc-700 p-1 transition relative shrink-0">
+              <span class="block w-5 h-5 rounded-full bg-white transition-transform translate-x-0"></span>
+            </button>
+          </div>
           <div class="glass-card rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="flex items-center gap-2 text-xs font-medium text-zinc-300"><svg class="ic text-zinc-400"><use href="#i-scale"/></svg>가상 패드 크기</span>
@@ -900,6 +913,7 @@
         layout: 'auto',
         filter: 'pixelated',
         iconPos: 'pos-tl',
+        leftHanded: false,
         volume: 0.7,
         muted: false,
         audioLatencyMs: savedAudioLatency,
@@ -928,6 +942,7 @@
       const topCanvas = document.getElementById('top-canvas');
       const bottomCanvas = document.getElementById('bottom-canvas');
       const micHoldBtn = document.getElementById('mic-hold-btn');
+      const speedIndicator = document.getElementById('speed-indicator');
       const topCtx = topCanvas.getContext('2d');
       const bottomCtx = bottomCanvas.getContext('2d');
 
@@ -1326,10 +1341,6 @@
         topCtx.fillStyle = '#ffffff';
         topCtx.font = '600 11px "Wanted Sans Variable", sans-serif';
         topCtx.fillText('DS TOUCH // DEMO', 12, 22);
-        topCtx.fillStyle = '#71717a';
-        topCtx.font = '10px "Wanted Sans Variable", sans-serif';
-        topCtx.fillText(`SPEED ${state.speed}x`, 188, 22);
-
         topCtx.fillStyle = '#a1a1aa';
         topCtx.fillText('TOUCH SCORE', 12, 54);
         topCtx.fillStyle = '#ffffff';
@@ -1512,6 +1523,7 @@
         screenStage.classList.remove('hidden');
         menuOverlay.classList.add('hidden');
         renderSaveSlots();
+        renderSpeedIndicator();
         startDemoLoop();
         playTone(520, 0.08, 'triangle', 0.2);
       }
@@ -1520,6 +1532,7 @@
         if (!state.running) return;
         setMicInputHeld(false);
         state.paused = true;
+        renderSpeedIndicator();
         if (state.mode === 'ejs') {
           try { window.EJS_emulator?.pause?.(); } catch (e) {}
           await syncSramToDB();
@@ -1571,6 +1584,12 @@
         selectMenuTab('quick');
       }
 
+      function renderSpeedIndicator() {
+        const show = state.running && !state.paused && state.speed > 1;
+        speedIndicator.textContent = `배속 중 · ${state.speed}×`;
+        speedIndicator.classList.toggle('hidden', !show);
+      }
+
       function closeMenu() {
         if (launcherSettingsMode) {
           closeLauncherSettings();
@@ -1581,6 +1600,7 @@
           try { window.EJS_emulator?.play?.(); } catch (e) {}
         }
         menuOverlay.classList.add('hidden');
+        renderSpeedIndicator();
         playTone(620, 0.04, 'sine', 0.15);
       }
 
@@ -1659,6 +1679,7 @@
         state.running = false;
         state.paused = false;
         state.mode = 'demo';
+        renderSpeedIndicator();
         menuOverlay.classList.add('hidden');
         gameView.classList.add('hidden');
         launcherView.classList.remove('hidden');
@@ -1777,6 +1798,7 @@
             applyCoreLayout(true);
             micButtonReady = true;
             renderMicHoldButton();
+            renderSpeedIndicator();
             requestMirrorFrame();
             const savedSram = await dbGet('sram', state.currentGameId);
             if (savedSram && savedSram.data) {
@@ -2142,6 +2164,7 @@
         btn.addEventListener('click', () => {
           state.speed = Number(btn.dataset.speed);
           document.getElementById('speed-badge').textContent = `${state.speed}x`;
+          renderSpeedIndicator();
           document.querySelectorAll('.speed-btn').forEach(b => {
             const active = Number(b.dataset.speed) === state.speed;
             b.className = `speed-btn py-2 rounded-xl text-xs transition ${active ? 'font-semibold bg-white text-black' : 'font-medium bg-white/5 text-zinc-300 hover:bg-white/10'}`;
@@ -2487,18 +2510,45 @@
 
       // 모서리 옵션 아이콘 위치: '설정하기'에서 그래픽의 모서리를 누르면 적용
       const POS_KEY = 'dsTouchIconPos';
+      const LEFT_HANDED_KEY = 'dsTouchLeftHanded';
       const POS_LABELS = { 'pos-tl': '좌상단', 'pos-tr': '우상단', 'pos-bl': '좌하단', 'pos-br': '우하단' };
       const posPicker = document.getElementById('pos-picker');
 
+      function mirroredIconPos(pos) {
+        if (!state.leftHanded) return pos;
+        return ({ 'pos-tl': 'pos-tr', 'pos-tr': 'pos-tl', 'pos-bl': 'pos-br', 'pos-br': 'pos-bl' })[pos] || pos;
+      }
+
+      function renderLeftHandedToggle() {
+        const button = document.getElementById('toggle-left-handed');
+        button.setAttribute('aria-checked', String(state.leftHanded));
+        button.classList.toggle('bg-white', state.leftHanded);
+        button.classList.toggle('bg-zinc-700', !state.leftHanded);
+        const knob = button.querySelector('span');
+        knob.classList.toggle('translate-x-5', state.leftHanded);
+        knob.classList.toggle('bg-black', state.leftHanded);
+        knob.classList.toggle('bg-white', !state.leftHanded);
+      }
+
+      try { state.leftHanded = localStorage.getItem(LEFT_HANDED_KEY) === 'true'; } catch (err) {}
+      document.getElementById('toggle-left-handed').addEventListener('click', () => {
+        state.leftHanded = !state.leftHanded;
+        try { localStorage.setItem(LEFT_HANDED_KEY, String(state.leftHanded)); } catch (err) {}
+        renderLeftHandedToggle();
+        renderIconPos();
+      });
+      renderLeftHandedToggle();
+
       function renderMicHoldButton() {
-        micHoldBtn.className = `corner-mic-btn ${state.iconPos}${micButtonReady ? '' : ' hidden'}${micInputHeld ? ' is-active' : ''}`;
+        micHoldBtn.className = `corner-mic-btn ${mirroredIconPos(state.iconPos)}${micButtonReady ? '' : ' hidden'}${micInputHeld ? ' is-active' : ''}`;
       }
 
       function renderIconPos() {
-        cornerMenuBtn.className = state.iconPos;
+        const shownPosition = mirroredIconPos(state.iconPos);
+        cornerMenuBtn.className = shownPosition;
         renderMicHoldButton();
-        document.getElementById('pos-label').textContent = POS_LABELS[state.iconPos];
-        posPicker.querySelectorAll('.pos-pick').forEach(b => b.classList.toggle('active', b.dataset.pos === state.iconPos));
+        document.getElementById('pos-label').textContent = POS_LABELS[shownPosition];
+        posPicker.querySelectorAll('.pos-pick').forEach(b => b.classList.toggle('active', b.dataset.pos === shownPosition));
       }
       try { const saved = localStorage.getItem(POS_KEY); if (POS_LABELS[saved]) state.iconPos = saved; } catch (err) {}
       renderIconPos();
@@ -2508,11 +2558,11 @@
       posPicker.addEventListener('click', e => { if (e.target === posPicker) posPicker.classList.add('hidden'); });
       posPicker.querySelectorAll('.pos-pick').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.iconPos = btn.dataset.pos;
+          state.iconPos = mirroredIconPos(btn.dataset.pos);
           try { localStorage.setItem(POS_KEY, state.iconPos); } catch (err) {}
           renderIconPos();
           posPicker.classList.add('hidden');
-          showToast(`옵션 아이콘: ${POS_LABELS[state.iconPos]}`);
+          showToast(`옵션 아이콘: ${POS_LABELS[mirroredIconPos(state.iconPos)]}`);
         });
       });
 
