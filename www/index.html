@@ -20,6 +20,8 @@
       --border-glass: rgba(255, 255, 255, 0.12);
       --pad-opacity: 0.45;
       --pad-scale: 1;
+      --dpad-color: 255, 255, 255;
+      --dpad-opacity: 0.45;
       --screen-gap: 8px;
       --font: "Wanted Sans Variable", "Wanted Sans", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
     }
@@ -280,11 +282,9 @@
       color: #09090b;
       filter: brightness(1.25);
     }
-    .dpad-stick { position: absolute; inset: 0; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle, rgba(24,24,27,.96) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(255,255,255,.19) 0deg 44deg, rgba(255,255,255,.12) 45deg 89deg, rgba(255,255,255,.19) 90deg 134deg, rgba(255,255,255,.12) 135deg 179deg, rgba(255,255,255,.19) 180deg 224deg, rgba(255,255,255,.12) 225deg 269deg, rgba(255,255,255,.19) 270deg 314deg, rgba(255,255,255,.12) 315deg 359deg); border: 1px solid rgba(255,255,255,.32); box-shadow: inset 0 1px 5px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.24); }
-    .dpad-stick-knob { position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; background: linear-gradient(145deg, rgba(255,255,255,.42), rgba(255,255,255,.13)); border: 1px solid rgba(255,255,255,.48); box-shadow: 0 2px 8px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.25); transition: background .08s ease; }
-    .dpad-stick.active .dpad-stick-knob { background: linear-gradient(145deg, rgba(255,255,255,.65), rgba(255,255,255,.3)); }
-    html.light .dpad-stick { background: radial-gradient(circle, rgba(39,39,42,.92) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(0,0,0,.14) 0deg 44deg, rgba(0,0,0,.07) 45deg 89deg, rgba(0,0,0,.14) 90deg 134deg, rgba(0,0,0,.07) 135deg 179deg, rgba(0,0,0,.14) 180deg 224deg, rgba(0,0,0,.07) 225deg 269deg, rgba(0,0,0,.14) 270deg 314deg, rgba(0,0,0,.07) 315deg 359deg); border-color: rgba(0,0,0,.22); }
-    html.light .dpad-stick-knob { background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(212,212,216,.9)); border-color: rgba(0,0,0,.2); }
+    .dpad-stick { position: absolute; inset: 0; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; background: rgba(var(--dpad-color), var(--dpad-opacity)); border: 1px solid rgba(var(--dpad-color), min(1, calc(var(--dpad-opacity) + .3))); box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+    .dpad-stick-knob { position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; background: rgba(var(--dpad-color), min(1, calc(var(--dpad-opacity) + .22))); border: 1px solid rgba(var(--dpad-color), min(1, calc(var(--dpad-opacity) + .48))); box-shadow: 0 2px 7px rgba(0,0,0,.22); transition: background .08s ease; }
+    .dpad-stick.active .dpad-stick-knob { background: rgba(var(--dpad-color), min(1, calc(var(--dpad-opacity) + .38))); }
 
     input[type="range"] {
       -webkit-appearance: none;
@@ -808,6 +808,19 @@
         <!-- TAB 5: 시스템 -->
         <div id="tab-system" class="tab-panel hidden space-y-4">
           <div class="text-[11px] text-zinc-400">조작 환경과 시스템 동작을 설정합니다.</div>
+          <div class="space-y-3 py-2">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-medium text-white">조이스틱 색상</div>
+                <div class="text-[11px] text-zinc-400 mt-1">원형 터치 스틱 색상을 선택합니다.</div>
+              </div>
+              <input id="input-dpad-color" type="color" value="#ffffff" aria-label="조이스틱 색상" class="w-9 h-9 p-0.5 rounded-lg border border-white/20 bg-transparent cursor-pointer" />
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] text-zinc-300"><span>조이스틱 투명도</span><span id="dpad-opacity-value" class="font-mono-tech text-white">45%</span></div>
+              <input id="slider-dpad-opacity" type="range" min="15" max="90" step="5" value="45" class="w-full" aria-label="조이스틱 투명도" />
+            </div>
+          </div>
           <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
             <div>
               <div class="text-xs font-medium text-white">왼손잡이 모드</div>
@@ -2731,6 +2744,41 @@
         document.documentElement.style.setProperty('--pad-scale', String(val / 100));
         document.getElementById('pad-scale-value').textContent = `${val}%`;
       });
+
+      const DPAD_APPEARANCE_KEY = 'dsTouchDpadAppearance';
+      let dpadAppearance = { color: '#ffffff', opacity: 45 };
+      try {
+        const saved = JSON.parse(localStorage.getItem(DPAD_APPEARANCE_KEY) || '{}');
+        if (typeof saved.color === 'string' && /^#[0-9a-f]{6}$/i.test(saved.color)) dpadAppearance.color = saved.color;
+        if (Number.isFinite(Number(saved.opacity))) dpadAppearance.opacity = Math.max(15, Math.min(90, Number(saved.opacity)));
+      } catch (e) {}
+
+      const dpadColorInput = document.getElementById('input-dpad-color');
+      const dpadOpacitySlider = document.getElementById('slider-dpad-opacity');
+      const dpadOpacityValue = document.getElementById('dpad-opacity-value');
+      function applyDpadAppearance() {
+        const hex = dpadAppearance.color.slice(1);
+        const rgb = [0, 2, 4].map(index => parseInt(hex.slice(index, index + 2), 16)).join(', ');
+        document.documentElement.style.setProperty('--dpad-color', rgb);
+        document.documentElement.style.setProperty('--dpad-opacity', String(dpadAppearance.opacity / 100));
+        dpadColorInput.value = dpadAppearance.color;
+        dpadOpacitySlider.value = String(dpadAppearance.opacity);
+        dpadOpacityValue.textContent = `${dpadAppearance.opacity}%`;
+      }
+      function saveDpadAppearance() {
+        try { localStorage.setItem(DPAD_APPEARANCE_KEY, JSON.stringify(dpadAppearance)); } catch (e) {}
+      }
+      dpadColorInput.addEventListener('input', e => {
+        dpadAppearance.color = e.target.value;
+        applyDpadAppearance();
+        saveDpadAppearance();
+      });
+      dpadOpacitySlider.addEventListener('input', e => {
+        dpadAppearance.opacity = Number(e.target.value);
+        applyDpadAppearance();
+        saveDpadAppearance();
+      });
+      applyDpadAppearance();
 
       const EJS_KEY_MAP = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
       document.querySelectorAll('.pad-btn').forEach(btn => {
