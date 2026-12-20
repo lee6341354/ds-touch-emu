@@ -425,18 +425,12 @@
       <div id="library-list" class="pb-2"></div>
     </section>
 
-    <!-- 내장 터치 데모 카드 -->
-    <section class="mt-4 pb-6 shrink-0">
-      <div class="text-[11px] font-medium uppercase tracking-widest text-zinc-500 mb-2">Quick Test</div>
-      <div id="btn-start-demo" class="glass-card rounded-2xl p-4 cursor-pointer group flex items-center justify-between gap-4">
-        <div class="space-y-1">
-          <div class="text-sm font-semibold text-white">내장 터치 데모 실행</div>
-          <p class="text-xs text-zinc-400">ROM 없이 터치 좌표, 세이브 슬롯, 모서리 메뉴를 바로 테스트합니다.</p>
-        </div>
-        <div class="w-9 h-9 rounded-full bg-white/10 group-hover:bg-white group-hover:text-black flex items-center justify-center shrink-0 transition">
-          <svg class="ic ml-0.5"><use href="#i-play"/></svg>
-        </div>
-      </div>
+    <!-- 내장 터치 데모: 주 기능보다 낮은 우선순위로 표시 -->
+    <section class="mt-1 pb-2 shrink-0 flex justify-end">
+      <button id="btn-start-demo" type="button" title="ROM 없이 터치 데모 실행" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] text-zinc-500 hover:text-zinc-300 hover:bg-white/5 transition">
+        <svg class="ic" style="width:.8rem;height:.8rem"><use href="#i-play"/></svg>
+        터치 데모
+      </button>
     </section>
 
     <footer class="pt-4 border-t border-white/10 text-[11px] text-zinc-500 flex items-center justify-between shrink-0">
@@ -935,6 +929,41 @@
         } catch (e) {}
       }
 
+      function playCartridgeWhoosh(direction = 1) {
+        if (state.muted || state.volume <= 0) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+          const duration = 0.12;
+          const now = audioCtx.currentTime;
+          const bufferSize = Math.ceil(audioCtx.sampleRate * duration);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const samples = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            const fade = Math.sin(Math.PI * i / bufferSize);
+            samples[i] = (Math.random() * 2 - 1) * fade;
+          }
+          const source = audioCtx.createBufferSource();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          source.buffer = buffer;
+          filter.type = 'bandpass';
+          filter.Q.value = 0.7;
+          const low = direction > 0 ? 520 : 1500;
+          const high = direction > 0 ? 1500 : 520;
+          filter.frequency.setValueAtTime(low, now);
+          filter.frequency.exponentialRampToValueAtTime(high, now + duration);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(state.volume * 0.045, now + 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          source.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          source.start(now);
+          source.stop(now + duration);
+        } catch (e) {}
+      }
+
       function playMicNoise() {
         if (state.muted || state.volume <= 0) return;
         ensureAudio();
@@ -974,7 +1003,7 @@
       // 4. 게임 라이브러리 렌더링 (IndexedDB)
       // ============================================================
       const CART_PALETTE = [['#2563eb', '#1e3a8a'], ['#dc2626', '#7f1d1d'], ['#16a34a', '#14532d'], ['#d97706', '#78350f'], ['#7c3aed', '#4c1d95'], ['#0891b2', '#164e63'], ['#db2777', '#831843'], ['#65a30d', '#365314']];
-      const lib = { roms: [], current: 0, selectedId: null, moved: false };
+      const lib = { roms: [], current: 0, selectedId: null, moved: false, carouselTouched: false, lastWhooshAt: 0 };
 
       function esc(s) {
         return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1033,6 +1062,12 @@
             if (Math.abs(d) < bestDist) { bestDist = Math.abs(d); best = i; }
           });
           if (best !== lib.current) {
+            const previous = lib.current;
+            const now = performance.now();
+            if (lib.carouselTouched && now - lib.lastWhooshAt > 100) {
+              playCartridgeWhoosh(best > previous ? 1 : -1);
+              lib.lastWhooshAt = now;
+            }
             lib.current = best;
             lib.selectedId = lib.roms[best] ? lib.roms[best].id : null;
             renderCartMeta();
@@ -1046,16 +1081,17 @@
         let raf = 0;
         track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); });
         track.addEventListener('keydown', e => {
-          if (e.key === 'ArrowLeft') { e.preventDefault(); go(lib.current - 1); }
-          if (e.key === 'ArrowRight') { e.preventDefault(); go(lib.current + 1); }
+          if (e.key === 'ArrowLeft') { e.preventDefault(); lib.carouselTouched = true; go(lib.current - 1); }
+          if (e.key === 'ArrowRight') { e.preventDefault(); lib.carouselTouched = true; go(lib.current + 1); }
         });
         track.addEventListener('wheel', e => {
-          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY; }
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); lib.carouselTouched = true; track.scrollLeft += e.deltaY; }
         }, { passive: false });
 
         // 마우스 드래그 (터치는 네이티브 스크롤)
         let down = false, startX = 0, startLeft = 0;
         track.addEventListener('pointerdown', e => {
+          lib.carouselTouched = true;
           if (e.pointerType !== 'mouse') return;
           down = true; lib.moved = false; startX = e.clientX; startLeft = track.scrollLeft;
         });
@@ -1078,6 +1114,7 @@
         track.addEventListener('click', e => {
           const card = e.target.closest('.cart');
           if (!card || lib.moved) return;
+          lib.carouselTouched = true;
           const idx = Number(card.dataset.i);
           if (idx !== lib.current) { go(idx); return; }
           const act = lib.roms[idx] ? 'play' : 'add';
