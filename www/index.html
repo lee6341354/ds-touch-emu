@@ -128,6 +128,7 @@
     /* 게임 실행 중에만 터치 보정 레이어가 입력을 받는다 */
     #ejs-touch-layer { pointer-events: none; touch-action: none; cursor: none; }
     #ejs-container:not(.hidden) ~ #ejs-touch-layer { pointer-events: auto; }
+    #touch-marker { position: fixed; z-index: 16; width: 10px; height: 10px; border-radius: 50%; background: #38bdf8; border: 1.5px solid #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 0 9px rgba(56, 189, 248, 0.9); transform: translate(-50%, -50%); pointer-events: none; }
 
     /* 모서리 미니 옵션 아이콘 */
     #corner-menu-btn {
@@ -457,7 +458,7 @@
     <div id="ejs-container" class="hidden fixed inset-0 z-10 ejs-filter-pixelated"></div>
     <canvas id="ejs-mirror" class="hidden fixed inset-0 z-[12] w-full h-full pointer-events-none"></canvas>
     <div id="ejs-touch-layer" class="fixed inset-0 z-[15]"></div>
-    <div id="touch-marker" class="hidden fixed w-5 h-5 rounded-full border-2 border-white/80 pointer-events-none z-[16]"></div>
+    <div id="touch-marker" aria-hidden="true" class="hidden"></div>
 
     <!-- NDS 코어 로딩 오버레이 -->
     <div id="ejs-loading-overlay" class="hidden fixed inset-0 z-20 bg-[#070708]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
@@ -666,8 +667,8 @@
               <input id="slider-cal-sy" type="range" min="90" max="110" step="0.25" value="100" class="w-full" />
             </div>
             <div class="flex items-center justify-between pt-1">
-              <div class="flex items-center gap-2 text-xs font-medium text-white"><svg class="ic text-zinc-400"><use href="#i-target"/></svg>터치 위치 표시</div>
-              <button id="toggle-marker" role="switch" aria-checked="false" class="w-12 h-7 rounded-full bg-zinc-700 p-1 transition relative">
+              <div class="flex items-center gap-2 text-xs font-medium text-white"><svg class="ic text-zinc-400"><use href="#i-target"/></svg>커서 위치 표시</div>
+              <button id="toggle-marker" role="switch" aria-label="커서 위치 표시" aria-checked="false" class="w-12 h-7 rounded-full bg-zinc-700 p-1 transition relative">
                 <span class="block w-5 h-5 rounded-full bg-white transition-transform translate-x-0"></span>
               </button>
             </div>
@@ -2118,11 +2119,13 @@
       const touchLayer = document.getElementById('ejs-touch-layer');
       const touchMarker = document.getElementById('touch-marker');
       const markerBtn = document.getElementById('toggle-marker');
+      const CURSOR_MARKER_KEY = 'dsTouchCursorMarker';
       let markerOn = false;
+      try { markerOn = localStorage.getItem(CURSOR_MARKER_KEY) === 'true'; } catch (err) {}
+      let lastCursorPosition = null;
       let ejsTouchDown = false;
 
-      markerBtn.addEventListener('click', () => {
-        markerOn = !markerOn;
+      function renderMarkerToggle() {
         markerBtn.setAttribute('aria-checked', String(markerOn));
         markerBtn.classList.toggle('bg-white', markerOn);
         markerBtn.classList.toggle('bg-zinc-700', !markerOn);
@@ -2130,8 +2133,19 @@
         knob.classList.toggle('translate-x-5', markerOn);
         knob.classList.toggle('bg-white', !markerOn);
         knob.classList.toggle('bg-black', markerOn);
-        if (!markerOn) touchMarker.classList.add('hidden');
+        if (!markerOn) {
+          touchMarker.classList.add('hidden');
+        } else if (lastCursorPosition) {
+          showMarker(lastCursorPosition.x, lastCursorPosition.y);
+        }
+      }
+
+      markerBtn.addEventListener('click', () => {
+        markerOn = !markerOn;
+        try { localStorage.setItem(CURSOR_MARKER_KEY, String(markerOn)); } catch (err) {}
+        renderMarkerToggle();
       });
+      renderMarkerToggle();
 
       // 게임 화면 회전: 상/하 두 화면을 각각 회전해 같은 배치로 다시 그린다 (코어 캔버스는 그대로 두고 미러만 그림)
       const CONTENT_ROT_KEY = 'dsTouchContentRot';
@@ -2257,10 +2271,10 @@
         }));
       }
 
-      function showMarker(m) {
+      function showMarker(x, y) {
         if (!markerOn) return;
-        touchMarker.style.left = `${m.sx - 10}px`;
-        touchMarker.style.top = `${m.sy - 10}px`;
+        touchMarker.style.left = `${x}px`;
+        touchMarker.style.top = `${y}px`;
         touchMarker.classList.remove('hidden');
       }
 
@@ -2271,23 +2285,29 @@
         const m = mapToEjs(e);
         if (!m) return;
         ejsTouchDown = true;
+        lastCursorPosition = { x: e.clientX, y: e.clientY };
         sendMouse('mousemove', m, 0);
         sendMouse('mousedown', m, 1);
-        showMarker(m);
+        showMarker(e.clientX, e.clientY);
       });
       touchLayer.addEventListener('pointermove', e => {
-        if (state.mode !== 'ejs' || state.paused || !e.isPrimary || !ejsTouchDown) return;
+        if (state.mode !== 'ejs' || state.paused || !e.isPrimary) return;
         const m = mapToEjs(e);
         if (!m) return;
+        lastCursorPosition = { x: e.clientX, y: e.clientY };
+        showMarker(e.clientX, e.clientY);
+        if (!ejsTouchDown) return;
         sendMouse('mousemove', m, 1);
-        showMarker(m);
       });
       const endEjsTouch = e => {
         if (!ejsTouchDown) return;
         ejsTouchDown = false;
         const m = mapToEjs(e);
-        if (m) sendMouse('mouseup', m, 0);
-        if (markerOn) setTimeout(() => { if (!ejsTouchDown) touchMarker.classList.add('hidden'); }, 400);
+        if (m) {
+          sendMouse('mouseup', m, 0);
+          lastCursorPosition = { x: e.clientX, y: e.clientY };
+          showMarker(e.clientX, e.clientY);
+        }
       };
       touchLayer.addEventListener('pointerup', endEjsTouch);
       touchLayer.addEventListener('pointercancel', endEjsTouch);
