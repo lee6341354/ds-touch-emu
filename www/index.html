@@ -266,6 +266,15 @@
     .cart-label::after { content: ''; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255, 255, 255, 0.22), transparent 45%); pointer-events: none; }
     .cart-badge { position: relative; z-index: 1; font-size: 8px; letter-spacing: 0.18em; font-weight: 700; opacity: 0.9; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65); }
     .cart-title { position: relative; z-index: 1; font-size: 13px; font-weight: 700; line-height: 1.25; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+    .cart-action-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 196px; height: 48px; margin: 0 auto; }
+    .cart-settings-trigger { position: absolute; top: 50%; right: 0; transform: translateY(-50%); }
+    .cart-settings-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; min-width: 176px; padding: 6px; border-radius: 14px; }
+    .cart-settings-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px 11px; border-radius: 9px; text-align: left; font-size: 12px; color: #e4e4e7; transition: background 0.15s ease; }
+    .cart-settings-item:hover { background: rgba(255, 255, 255, 0.1); }
+    .cart-settings-item.danger { color: #fca5a5; }
+    html.light .cart-settings-item { color: #27272a; }
+    html.light .cart-settings-item:hover { background: rgba(0, 0, 0, 0.07); }
+    html.light .cart-settings-item.danger { color: #dc2626; }
     .cart-pins { position: absolute; left: 24px; right: 24px; bottom: 10px; height: 18px; border-radius: 3px; background: repeating-linear-gradient(90deg, #d6b27a 0 5px, transparent 5px 9px); opacity: 0.85; }
     .cart.add .cart-body { clip-path: none; background: transparent; border: 1.5px dashed rgba(255, 255, 255, 0.28); box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: #a1a1aa; }
     .cart.add { filter: none; }
@@ -357,6 +366,7 @@
       <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9L12 4.5 16.5 9M5 20h14"/></symbol>
       <symbol id="i-book" viewBox="0 0 24 24"><path d="M3.5 5.5H9a3 3 0 0 1 3 3V20a2.5 2.5 0 0 0-2.5-2.5H3.5z"/><path d="M20.5 5.5H15a3 3 0 0 0-3 3V20a2.5 2.5 0 0 1 2.5-2.5h6z"/></symbol>
       <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2z" transform="translate(-1 -1)"/></symbol>
       <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 19l1-12M9 7V4.5h6V7"/></symbol>
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
@@ -1024,9 +1034,17 @@
           const dateLabel = rom.lastPlayedLabel || (rom.addedLabel ? `추가 ${rom.addedLabel}` : '방금 추가됨');
           sub.textContent = `${formatSize(rom.size)} · ${dateLabel} · ${lib.current + 1}/${lib.roms.length}`;
           actions.innerHTML = `
-            <button type="button" data-act="play" class="btn-play"><span class="btn-play-ic"><svg class="ic"><use href="#i-play"/></svg></span>플레이</button>
-            <button type="button" data-act="thumbnail" title="썸네일 변경" aria-label="${rom.thumbnailDataUrl ? '썸네일 변경' : '썸네일 설정'}" class="w-12 h-12 rounded-full glass-card flex items-center justify-center text-zinc-400 hover:text-white"><svg class="ic"><use href="#i-image"/></svg></button>
-            <button type="button" data-act="del" title="라이브러리에서 삭제" aria-label="삭제" class="w-12 h-12 rounded-full glass-card flex items-center justify-center text-zinc-400 hover:text-red-300 hover:bg-red-500/20"><svg class="ic"><use href="#i-trash"/></svg></button>`;
+            <div class="cart-action-wrap">
+              <button type="button" data-act="play" class="btn-play"><span class="btn-play-ic"><svg class="ic"><use href="#i-play"/></svg></span>플레이</button>
+              <div class="cart-settings-trigger">
+                <button type="button" data-act="options" aria-label="게임칩 설정" aria-expanded="false" aria-haspopup="menu" title="게임칩 설정" class="w-11 h-11 rounded-full glass-card flex items-center justify-center text-zinc-400 hover:text-white"><svg class="ic"><use href="#i-settings"/></svg></button>
+                <div id="cart-settings-menu" role="menu" class="cart-settings-menu glass-panel hidden">
+                  <button type="button" role="menuitem" data-act="thumbnail" class="cart-settings-item"><svg class="ic"><use href="#i-image"/></svg>${rom.thumbnailDataUrl ? '썸네일 변경' : '썸네일 설정'}</button>
+                  ${rom.thumbnailDataUrl ? '<button type="button" role="menuitem" data-act="thumbnail-reset" class="cart-settings-item"><svg class="ic"><use href="#i-reset"/></svg>기본 썸네일로 복원</button>' : ''}
+                  <button type="button" role="menuitem" data-act="del" class="cart-settings-item danger"><svg class="ic"><use href="#i-trash"/></svg>게임 삭제</button>
+                </div>
+              </div>
+            </div>`;
         } else {
           title.textContent = '새 게임 추가';
           sub.textContent = '.nds 파일을 선택하면 이 기기에 보관됩니다';
@@ -1041,7 +1059,15 @@
         const rom = lib.roms[lib.current];
         if (btn.dataset.act === 'add') { document.getElementById('rom-file-input').click(); return; }
         if (!rom) return;
+        if (btn.dataset.act === 'options') {
+          const menu = document.getElementById('cart-settings-menu');
+          const isOpen = menu && menu.classList.toggle('hidden') === false;
+          btn.setAttribute('aria-expanded', String(isOpen));
+          return;
+        }
         if (btn.dataset.act === 'thumbnail') {
+          document.getElementById('cart-settings-menu')?.classList.add('hidden');
+          document.querySelector('#cart-actions [data-act="options"]')?.setAttribute('aria-expanded', 'false');
           lib.thumbnailTargetId = rom.id;
           thumbnailFileInput.click();
           return;
@@ -1054,7 +1080,23 @@
           lib.selectedId = null;
           showToast('라이브러리에서 게임을 삭제했습니다. (세이브 데이터는 유지됨)');
           renderLibrary();
+        } else if (btn.dataset.act === 'thumbnail-reset') {
+          const full = await dbGet('roms', rom.id);
+          if (!full) return;
+          delete full.thumbnailDataUrl;
+          await dbPut('roms', full);
+          lib.selectedId = rom.id;
+          await renderLibrary();
+          showToast('기본 게임칩 썸네일로 복원했습니다.');
         }
+      });
+
+      document.addEventListener('click', e => {
+        if (e.target.closest('#cart-actions')) return;
+        const menu = document.getElementById('cart-settings-menu');
+        if (!menu) return;
+        menu.classList.add('hidden');
+        document.querySelector('#cart-actions [data-act="options"]')?.setAttribute('aria-expanded', 'false');
       });
 
       function mountCarousel() {
