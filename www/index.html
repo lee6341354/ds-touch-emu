@@ -2791,7 +2791,6 @@
           if (state.mode === 'ejs' && key in EJS_KEY_MAP) {
             try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[key], 1); } catch (err) {}
           }
-          playTone(480, 0.03, 'square', 0.12);
         };
         const release = e => {
           if (!btn.classList.contains('active')) return;
