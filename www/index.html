@@ -254,6 +254,10 @@
     .btn-play .btn-play-ic svg { width: 16px; height: 16px; fill: currentColor; margin-left: 2px; }
     .btn-play.add .btn-play-ic svg { fill: none; margin-left: 0; stroke-width: 2.2; }
     html.light .btn-play { box-shadow: 0 8px 20px rgba(47, 127, 203, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.12); }
+    .btn-exit-launcher { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.28); color: #fca5a5; }
+    .btn-exit-launcher:hover { background: rgba(239, 68, 68, 0.2); color: #fecaca; }
+    html.light .btn-exit-launcher { background: rgba(220, 38, 38, 0.07); border-color: rgba(220, 38, 38, 0.25); color: #b91c1c; }
+    html.light .btn-exit-launcher:hover { background: rgba(220, 38, 38, 0.13); color: #991b1b; }
 
     /* 런처 카트리지 캐러셀: 중앙 카드가 크게, 좌우는 기울어 작게 */
     .cart-stage { position: relative; padding: 12px 0 4px; }
@@ -532,11 +536,12 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-4 gap-1 p-2 bg-black/30 border-b border-white/10 shrink-0">
+      <div class="grid grid-cols-5 gap-1 p-2 bg-black/30 border-b border-white/10 shrink-0">
         <button data-tab="quick" class="menu-tab py-2 rounded-xl text-[11px] font-medium bg-white text-black transition flex flex-col items-center gap-1"><svg class="ic"><use href="#i-bolt"/></svg>빠른 제어</button>
         <button data-tab="save" class="menu-tab py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition flex flex-col items-center gap-1"><svg class="ic"><use href="#i-save"/></svg>세이브</button>
         <button data-tab="display" class="menu-tab py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition flex flex-col items-center gap-1"><svg class="ic"><use href="#i-display"/></svg>화면</button>
         <button data-tab="audio" class="menu-tab py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition flex flex-col items-center gap-1"><svg class="ic"><use href="#i-volume"/></svg>오디오</button>
+        <button data-tab="system" class="menu-tab py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition flex flex-col items-center gap-1"><svg class="ic"><use href="#i-settings"/></svg>시스템</button>
       </div>
 
       <div class="p-5 overflow-y-auto no-scrollbar space-y-5 flex-1">
@@ -546,7 +551,7 @@
             <button id="btn-resume" class="py-3 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition flex items-center justify-center gap-1.5"><svg class="ic"><use href="#i-play"/></svg>게임 재개</button>
             <button id="btn-reset" class="py-3 rounded-xl glass-card text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"><svg class="ic"><use href="#i-reset"/></svg>리셋</button>
             <label for="rom-file-input" class="cursor-pointer py-3 rounded-xl glass-card text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"><svg class="ic"><use href="#i-plus"/></svg>.nds 추가</label>
-            <button id="btn-exit-launcher" class="py-3 rounded-xl glass-card text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"><svg class="ic"><use href="#i-exit"/></svg>런처로</button>
+            <button id="btn-exit-launcher" class="btn-exit-launcher py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition"><svg class="ic"><use href="#i-exit"/></svg>런처로</button>
           </div>
 
           <div class="glass-card rounded-2xl p-4 space-y-2.5">
@@ -646,7 +651,7 @@
             <div id="calib-body" class="hidden px-4 pb-4 space-y-3">
             <div class="flex items-center justify-between">
               <span class="flex items-center gap-1.5 text-[11px] text-zinc-400">보정 설명
-                <button type="button" class="info-btn w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-white" aria-label="설명 보기" data-info="터치가 실제 위치보다 치우치면 반대로 조정하세요. 위치 표시를 켜면 보정된 터치 지점이 원으로 보입니다. 보정 값은 자동 저장됩니다."><svg class="ic" style="width:.9rem;height:.9rem"><use href="#i-info"/></svg></button>
+                <button type="button" class="info-btn w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-white" aria-label="설명 보기" data-info="터치가 실제 위치보다 치우치면 반대로 조정하세요. 커서 위치 표시를 켜면 작은 원형 점이 포인터를 따라갑니다. 보정 값은 자동 저장됩니다."><svg class="ic" style="width:.9rem;height:.9rem"><use href="#i-info"/></svg></button>
               </span>
               <button id="btn-calib-reset" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-medium text-zinc-200 hover:bg-white/20 flex items-center gap-1"><svg class="ic" style="width:.8rem;height:.8rem"><use href="#i-reset"/></svg>초기화</button>
             </div>
@@ -719,6 +724,11 @@
             <input id="slider-pad-opacity" type="range" min="20" max="80" value="45" class="w-full" />
           </div>
 
+        </div>
+
+        <!-- TAB 5: 시스템 -->
+        <div id="tab-system" class="tab-panel hidden space-y-4">
+          <div class="text-[11px] text-zinc-400">조작 환경과 시스템 동작을 설정합니다.</div>
           <div class="glass-card rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="flex items-center gap-2 text-xs font-medium text-zinc-300"><svg class="ic text-zinc-400"><use href="#i-scale"/></svg>가상 패드 크기</span>
@@ -727,6 +737,23 @@
             <input id="slider-pad-scale" type="range" min="80" max="130" value="100" class="w-full" />
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 런처 복귀 확인 -->
+  <div id="exit-confirm-overlay" class="hidden fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-center justify-center p-5">
+    <div role="alertdialog" aria-modal="true" aria-labelledby="exit-confirm-title" aria-describedby="exit-confirm-message" class="glass-panel w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <span class="w-9 h-9 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center shrink-0"><svg class="ic"><use href="#i-exit"/></svg></span>
+        <div>
+          <h3 id="exit-confirm-title" class="text-sm font-semibold text-white">런처로 나갈까요?</h3>
+          <p id="exit-confirm-message" class="text-xs leading-relaxed text-zinc-400 mt-1">저장하지 않은 진행 상황은 사라질 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-cancel-exit" type="button" class="py-2.5 rounded-xl glass-card text-xs font-medium text-zinc-200 hover:bg-white/10">계속 플레이</button>
+        <button id="btn-confirm-exit" type="button" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition">런처로 나가기</button>
       </div>
     </div>
   </div>
@@ -1525,7 +1552,29 @@
         setTimeout(() => setLid(false), 1000);
       });
 
+      let exitConfirmResolver = null;
+      let exitConfirmReturnFocus = null;
+      function requestExitConfirmation() {
+        if (exitConfirmResolver) return Promise.resolve(false);
+        const overlay = document.getElementById('exit-confirm-overlay');
+        exitConfirmReturnFocus = document.activeElement;
+        overlay.classList.remove('hidden');
+        document.getElementById('btn-cancel-exit').focus();
+        return new Promise(resolve => { exitConfirmResolver = resolve; });
+      }
+
+      function finishExitConfirmation(confirmed) {
+        const overlay = document.getElementById('exit-confirm-overlay');
+        overlay.classList.add('hidden');
+        const resolve = exitConfirmResolver;
+        exitConfirmResolver = null;
+        if (!confirmed && exitConfirmReturnFocus instanceof HTMLElement) exitConfirmReturnFocus.focus();
+        exitConfirmReturnFocus = null;
+        resolve?.(confirmed);
+      }
+
       async function exitToLauncher() {
+        if (!state.running || !(await requestExitConfirmation())) return;
         lidClosed = false;
         lidOverlay.classList.add('hidden');
         await cleanupEjsInstance();
@@ -1955,6 +2004,19 @@
       document.getElementById('btn-resume-top').addEventListener('click', closeMenu);
       document.getElementById('btn-resume').addEventListener('click', closeMenu);
       menuOverlay.addEventListener('click', e => { if (e.target === menuOverlay) closeMenu(); });
+
+      const exitConfirmOverlay = document.getElementById('exit-confirm-overlay');
+      document.getElementById('btn-cancel-exit').addEventListener('click', () => finishExitConfirmation(false));
+      document.getElementById('btn-confirm-exit').addEventListener('click', () => finishExitConfirmation(true));
+      exitConfirmOverlay.addEventListener('click', e => {
+        if (e.target === exitConfirmOverlay) finishExitConfirmation(false);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !exitConfirmOverlay.classList.contains('hidden')) {
+          e.preventDefault();
+          finishExitConfirmation(false);
+        }
+      });
 
       document.getElementById('btn-reset').addEventListener('click', () => {
         if (state.mode === 'ejs') {
