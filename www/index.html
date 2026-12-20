@@ -1999,6 +1999,9 @@
 
       let mirrorFrameId = null;
       let lastMirrorFrameAt = 0;
+      const deviceMemoryGb = Number(navigator.deviceMemory) || 4;
+      const cpuCoreCount = Number(navigator.hardwareConcurrency) || 4;
+      const mirrorMaxDpr = deviceMemoryGb <= 2 || cpuCoreCount <= 4 ? 1 : 1.5;
       function requestMirrorFrame() {
         if (mirrorFrameId === null) mirrorFrameId = requestAnimationFrame(mirrorLoop);
       }
@@ -2014,7 +2017,7 @@
           return;
         }
         lastMirrorFrameAt = timestamp;
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const dpr = Math.min(window.devicePixelRatio || 1, mirrorMaxDpr);
         const W = Math.round(window.innerWidth * dpr), H = Math.round(window.innerHeight * dpr);
         if (mirror.width !== W || mirror.height !== H) { mirror.width = W; mirror.height = H; }
         const info = frameInfo(cv);
