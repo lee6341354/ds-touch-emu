@@ -743,10 +743,15 @@
       // ============================================================
       // 1. IndexedDB 영구 저장소 (ROM 라이브러리 + 세이브 슬롯 + SRAM)
       // ============================================================
-      // 코어의 WebGL 캔버스를 언제 복사해도 비지 않도록 버퍼를 유지 (회전 미러 깜빡임 방지)
+      // 화면 회전 미러를 사용할 때만 복사 버퍼를 유지해 기본 실행의 GPU 부담을 줄인다.
       const nativeGetContext = HTMLCanvasElement.prototype.getContext;
+      let preserveWebGLBufferForRotation = false;
+      try {
+        const savedRotation = Number(localStorage.getItem('dsTouchContentRot'));
+        preserveWebGLBufferForRotation = savedRotation === 90 || savedRotation === -90;
+      } catch (e) {}
       HTMLCanvasElement.prototype.getContext = function (type, attrs) {
-        if (typeof type === 'string' && type.indexOf('webgl') === 0) attrs = Object.assign({}, attrs, { preserveDrawingBuffer: true });
+        if (preserveWebGLBufferForRotation && typeof type === 'string' && type.indexOf('webgl') === 0) attrs = Object.assign({}, attrs, { preserveDrawingBuffer: true });
         return nativeGetContext.call(this, type, attrs);
       };
 
@@ -1511,6 +1516,7 @@
             window.EJS_emulator?.setVolume?.(state.muted ? 0 : state.volume);
             window.EJS_emulator?.gameManager?.setVariable?.('desmume_pointer_type', 'touch');
             applyCoreLayout(true);
+            requestMirrorFrame();
             const savedSram = await dbGet('sram', state.currentGameId);
             if (savedSram && savedSram.data) {
               window.EJS_emulator?.gameManager?.loadSaveFiles?.(new Uint8Array(savedSram.data));
@@ -1966,6 +1972,7 @@
           contentRot = Number(btn.dataset.crot);
           try { if (contentRot) localStorage.setItem(CONTENT_ROT_KEY, String(contentRot)); else localStorage.removeItem(CONTENT_ROT_KEY); } catch (err) {}
           renderContentRot();
+          requestMirrorFrame();
         });
       });
       renderContentRot();
@@ -1990,13 +1997,24 @@
         return { s, ox: (W - totW * s) / 2, oy: (H - totH * s) / 2, cells };
       }
 
-      function mirrorLoop() {
-        requestAnimationFrame(mirrorLoop);
+      let mirrorFrameId = null;
+      let lastMirrorFrameAt = 0;
+      function requestMirrorFrame() {
+        if (mirrorFrameId === null) mirrorFrameId = requestAnimationFrame(mirrorLoop);
+      }
+
+      function mirrorLoop(timestamp) {
+        mirrorFrameId = null;
         const cv = state.mode === 'ejs' ? ejsContainer.querySelector('canvas') : null;
         const active = !!cv && cv.width > 0 && contentRot !== 0 && !ejsContainer.classList.contains('hidden');
         if (mirror.classList.contains('hidden') === active) mirror.classList.toggle('hidden', !active);
         if (!active) return;
-        const dpr = window.devicePixelRatio || 1;
+        if (timestamp - lastMirrorFrameAt < 33) {
+          requestMirrorFrame();
+          return;
+        }
+        lastMirrorFrameAt = timestamp;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         const W = Math.round(window.innerWidth * dpr), H = Math.round(window.innerHeight * dpr);
         if (mirror.width !== W || mirror.height !== H) { mirror.width = W; mirror.height = H; }
         const info = frameInfo(cv);
@@ -2012,8 +2030,9 @@
           mirrorCtx.drawImage(cv, info.cx + c.fx * info.k, info.cy + c.fy * info.k, 256 * info.k, 192 * info.k,
             -128 * g.s * dpr, -96 * g.s * dpr, 256 * g.s * dpr, 192 * g.s * dpr);
         });
+        requestMirrorFrame();
       }
-      requestAnimationFrame(mirrorLoop);
+      window.addEventListener('resize', requestMirrorFrame);
 
       // 입력: 터치 레이어가 포인터를 받아 보정(및 회전 역변환)을 적용한 뒤 코어 캔버스에 마우스 이벤트로 전달
       function mapToEjs(e) {
