@@ -696,6 +696,15 @@
 
           <div class="glass-card rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 text-xs font-medium text-zinc-300"><svg class="ic text-zinc-400"><use href="#i-volume"/></svg>게임 오디오 지연</span>
+              <span id="audio-latency-value" class="font-mono-tech text-xs text-white">64 ms</span>
+            </div>
+            <input id="slider-audio-latency" type="range" min="16" max="128" step="16" value="64" class="w-full" aria-label="게임 오디오 지연" />
+            <p class="text-[10px] leading-relaxed text-zinc-500">낮추면 입력·화면에 가까워질 수 있지만 소리가 끊길 수 있습니다. 변경값은 다음 게임 실행부터 적용됩니다.</p>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
               <span class="flex items-center gap-2 text-xs font-medium text-zinc-300"><svg class="ic text-zinc-400"><use href="#i-drop"/></svg>가상 패드 투명도</span>
               <span id="pad-opacity-value" class="font-mono-tech text-xs text-white">45%</span>
             </div>
@@ -827,6 +836,13 @@
       // ============================================================
       // 2. 전역 상태 및 DOM 참조
       // ============================================================
+      const AUDIO_LATENCY_KEY = 'dsTouchAudioLatency';
+      let savedAudioLatency = 64;
+      try {
+        const storedAudioLatency = Number(localStorage.getItem(AUDIO_LATENCY_KEY));
+        if ([16, 32, 48, 64, 80, 96, 112, 128].includes(storedAudioLatency)) savedAudioLatency = storedAudioLatency;
+      } catch (e) {}
+
       const state = {
         running: false,
         paused: false,
@@ -841,6 +857,7 @@
         iconPos: 'pos-tl',
         volume: 0.7,
         muted: false,
+        audioLatencyMs: savedAudioLatency,
         demoLoopId: null,
         sramAutoSaveTimer: null,
         score: 0,
@@ -1496,6 +1513,18 @@
         window.EJS_threads = false;
         window.EJS_color = '#070708';
         window.EJS_backgroundColor = '#050506';
+        window.EJS_ready = () => {
+          const managerPrototype = window.EJS_GameManager?.prototype;
+          if (!managerPrototype || managerPrototype.__dsTouchAudioLatencyPatched) return;
+          const originalGetRetroArchCfg = managerPrototype.getRetroArchCfg;
+          if (typeof originalGetRetroArchCfg !== 'function') return;
+          managerPrototype.getRetroArchCfg = function () {
+            const config = originalGetRetroArchCfg.call(this);
+            const latency = Math.max(16, Math.min(128, Number(state.audioLatencyMs) || 64));
+            return config.replace(/^audio_latency\s*=\s*\d+/m, `audio_latency = ${latency}`);
+          };
+          managerPrototype.__dsTouchAudioLatencyPatched = true;
+        };
         // 상대 마우스 대신 절대 좌표 터치 포인터를 써서 핀트 어긋남과 십자 커서를 제거
         window.EJS_defaultOptions = { desmume_pointer_type: 'touch' };
         window.EJS_Buttons = {
@@ -2180,6 +2209,16 @@
         if (state.mode === 'ejs' && !state.muted) {
           try { window.EJS_emulator?.setVolume?.(state.volume); } catch (err) {}
         }
+      });
+
+      const audioLatencySlider = document.getElementById('slider-audio-latency');
+      const audioLatencyValue = document.getElementById('audio-latency-value');
+      audioLatencySlider.value = String(state.audioLatencyMs);
+      audioLatencyValue.textContent = `${state.audioLatencyMs} ms`;
+      audioLatencySlider.addEventListener('input', e => {
+        state.audioLatencyMs = Number(e.target.value);
+        audioLatencyValue.textContent = `${state.audioLatencyMs} ms`;
+        try { localStorage.setItem(AUDIO_LATENCY_KEY, String(state.audioLatencyMs)); } catch (err) {}
       });
 
       const muteBtn = document.getElementById('btn-mute');
