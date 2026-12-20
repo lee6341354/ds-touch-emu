@@ -159,6 +159,15 @@
     #corner-menu-btn.pos-tr { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
     #corner-menu-btn.pos-bl { bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left)); }
     #corner-menu-btn.pos-br { bottom: max(14px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); }
+    #mic-hold-btn { position: fixed; z-index: 40; width: 40px; height: 40px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #e4e4e7; background: rgba(24, 24, 27, 0.78); border: 1px solid rgba(255, 255, 255, 0.24); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0.72; touch-action: none; user-select: none; -webkit-user-select: none; transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease; }
+    #mic-hold-btn.hidden { display: none; }
+    #mic-hold-btn.pos-tl { top: max(16px, env(safe-area-inset-top)); left: calc(max(14px, env(safe-area-inset-left)) + 52px); }
+    #mic-hold-btn.pos-tr { top: max(16px, env(safe-area-inset-top)); right: calc(max(14px, env(safe-area-inset-right)) + 52px); }
+    #mic-hold-btn.pos-bl { bottom: max(16px, env(safe-area-inset-bottom)); left: calc(max(14px, env(safe-area-inset-left)) + 52px); }
+    #mic-hold-btn.pos-br { bottom: max(16px, env(safe-area-inset-bottom)); right: calc(max(14px, env(safe-area-inset-right)) + 52px); }
+    #mic-hold-btn.is-active { color: #fff; background: rgba(14, 165, 233, 0.92); border-color: rgba(255, 255, 255, 0.75); opacity: 1; transform: scale(0.94); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25); }
+    html.light #mic-hold-btn { color: #3f3f46; background: rgba(255, 255, 255, 0.9); border-color: rgba(0, 0, 0, 0.16); }
+    html.light #mic-hold-btn.is-active { color: #fff; background: #0284c7; border-color: #0369a1; }
 
     /* 커스텀 가상 패드 */
     #virtual-pad {
@@ -478,6 +487,9 @@
     <!-- 모서리 미니 옵션 아이콘 -->
     <button id="corner-menu-btn" class="pos-tl" aria-label="옵션 메뉴 열기" title="옵션 메뉴">
       <svg class="ic ic-lg"><use href="#i-menu"/></svg>
+    </button>
+    <button id="mic-hold-btn" type="button" class="corner-mic-btn pos-tl hidden" aria-label="누르고 있는 동안 마이크 입력" title="누르고 있는 동안 마이크 입력">
+      <svg class="ic ic-lg"><use href="#i-mic"/></svg>
     </button>
 
     <!-- 커스텀 가상 패드 (기본 OFF) -->
@@ -902,6 +914,9 @@
         target: { x: 128, y: 96, r: 16, pulse: 0 }
       };
       let launcherSettingsMode = false;
+      let micButtonReady = false;
+      let micInputHeld = false;
+      let micHoldPointerId = null;
 
       const launcherView = document.getElementById('launcher-view');
       const gameView = document.getElementById('game-view');
@@ -912,6 +927,7 @@
       const screenStage = document.getElementById('screen-stage');
       const topCanvas = document.getElementById('top-canvas');
       const bottomCanvas = document.getElementById('bottom-canvas');
+      const micHoldBtn = document.getElementById('mic-hold-btn');
       const topCtx = topCanvas.getContext('2d');
       const bottomCtx = bottomCanvas.getContext('2d');
 
@@ -937,6 +953,22 @@
       // 3. Web Audio & 토스트 유틸
       // ============================================================
       let audioCtx = null;
+      function setMicInputHeld(held) {
+        if (held) {
+          if (micInputHeld || state.mode !== 'ejs' || !state.running || state.paused) return;
+          micInputHeld = true;
+          try { window.EJS_emulator?.gameManager?.simulateInput?.(0, 14, 1); } catch (e) {}
+        } else {
+          micHoldPointerId = null;
+          if (!micInputHeld) return;
+          micInputHeld = false;
+          try {
+            if (state.mode === 'ejs') window.EJS_emulator?.gameManager?.simulateInput?.(0, 14, 0);
+          } catch (e) {}
+        }
+        micHoldBtn.classList.toggle('is-active', micInputHeld);
+      }
+
       function ensureAudio() {
         try {
           if (!audioCtx) {
@@ -1437,6 +1469,9 @@
       }
 
       async function cleanupEjsInstance() {
+        setMicInputHeld(false);
+        micButtonReady = false;
+        renderMicHoldButton();
         await syncSramToDB();
         clearInterval(loadWatchTimer);
         clearInterval(state.sramAutoSaveTimer);
@@ -1483,6 +1518,7 @@
 
       async function openMenu() {
         if (!state.running) return;
+        setMicInputHeld(false);
         state.paused = true;
         if (state.mode === 'ejs') {
           try { window.EJS_emulator?.pause?.(); } catch (e) {}
@@ -1562,6 +1598,7 @@
 
       async function setLid(closed) {
         if (closed === lidClosed || !state.running) return;
+        if (closed) setMicInputHeld(false);
         lidClosed = closed;
         menuOverlay.classList.add('hidden');
         if (closed) {
@@ -1738,6 +1775,8 @@
             window.EJS_emulator?.setVolume?.(state.muted ? 0 : state.volume);
             window.EJS_emulator?.gameManager?.setVariable?.('desmume_pointer_type', 'touch');
             applyCoreLayout(true);
+            micButtonReady = true;
+            renderMicHoldButton();
             requestMirrorFrame();
             const savedSram = await dbGet('sram', state.currentGameId);
             if (savedSram && savedSram.data) {
@@ -2042,6 +2081,33 @@
       document.getElementById('btn-cancel-load').addEventListener('click', exitToLauncher);
       document.getElementById('btn-main-settings').addEventListener('click', openLauncherSettings);
       cornerMenuBtn.addEventListener('click', openMenu);
+      micHoldBtn.addEventListener('pointerdown', e => {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (micHoldPointerId !== null) return;
+        micHoldPointerId = e.pointerId;
+        e.preventDefault();
+        e.stopPropagation();
+        try { micHoldBtn.setPointerCapture(e.pointerId); } catch (err) {}
+        setMicInputHeld(true);
+      });
+      const releaseMicPointer = e => {
+        if (e.pointerId !== undefined && micHoldPointerId !== e.pointerId) return;
+        setMicInputHeld(false);
+      };
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
+        micHoldBtn.addEventListener(type, releaseMicPointer);
+      });
+      micHoldBtn.addEventListener('keydown', e => {
+        if (e.code !== 'Space' && e.code !== 'Enter') return;
+        e.preventDefault();
+        if (!e.repeat) setMicInputHeld(true);
+      });
+      micHoldBtn.addEventListener('keyup', e => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          setMicInputHeld(false);
+        }
+      });
       document.getElementById('btn-resume-top').addEventListener('click', closeMenu);
       document.getElementById('btn-resume').addEventListener('click', closeMenu);
       menuOverlay.addEventListener('click', e => { if (e.target === menuOverlay) closeMenu(); });
@@ -2424,8 +2490,13 @@
       const POS_LABELS = { 'pos-tl': '좌상단', 'pos-tr': '우상단', 'pos-bl': '좌하단', 'pos-br': '우하단' };
       const posPicker = document.getElementById('pos-picker');
 
+      function renderMicHoldButton() {
+        micHoldBtn.className = `corner-mic-btn ${state.iconPos}${micButtonReady ? '' : ' hidden'}${micInputHeld ? ' is-active' : ''}`;
+      }
+
       function renderIconPos() {
         cornerMenuBtn.className = state.iconPos;
+        renderMicHoldButton();
         document.getElementById('pos-label').textContent = POS_LABELS[state.iconPos];
         posPicker.querySelectorAll('.pos-pick').forEach(b => b.classList.toggle('active', b.dataset.pos === state.iconPos));
       }
@@ -2532,7 +2603,10 @@
       });
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') syncSramToDB();
+        if (document.visibilityState === 'hidden') {
+          setMicInputHeld(false);
+          syncSramToDB();
+        }
       });
 
       window.onload = async function () {
