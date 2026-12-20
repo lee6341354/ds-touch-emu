@@ -170,6 +170,15 @@
     #mic-hold-btn:hover, #mic-hold-btn:active, #mic-hold-btn.is-active { color: #fff; background: rgba(39, 39, 42, 0.92); border-color: rgba(255, 255, 255, 0.24); opacity: 0.96; transform: scale(1.04); box-shadow: none; }
     html.light #mic-hold-btn { color: #fff; background: rgba(24, 24, 27, 0.75); border-color: rgba(255, 255, 255, 0.24); }
     html.light #mic-hold-btn:hover, html.light #mic-hold-btn:active, html.light #mic-hold-btn.is-active { color: #fff; background: rgba(39, 39, 42, 0.92); }
+    #lid-toggle-btn { position: fixed; z-index: 46; width: 44px; height: 44px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(24, 24, 27, 0.75); border: 1px solid rgba(255, 255, 255, 0.24); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0.32; touch-action: manipulation; transition: opacity 0.2s ease, transform 0.15s ease, background 0.2s ease; }
+    #lid-toggle-btn.hidden { display: none; }
+    #lid-toggle-btn.pos-tl { top: max(14px, env(safe-area-inset-top)); left: calc(max(14px, env(safe-area-inset-left)) + 104px); }
+    #lid-toggle-btn.pos-tr { top: max(14px, env(safe-area-inset-top)); right: calc(max(14px, env(safe-area-inset-right)) + 104px); }
+    #lid-toggle-btn.pos-bl { bottom: max(14px, env(safe-area-inset-bottom)); left: calc(max(14px, env(safe-area-inset-left)) + 104px); }
+    #lid-toggle-btn.pos-br { bottom: max(14px, env(safe-area-inset-bottom)); right: calc(max(14px, env(safe-area-inset-right)) + 104px); }
+    #lid-toggle-btn:hover, #lid-toggle-btn:active { opacity: 0.96; transform: scale(1.06); background: rgba(39, 39, 42, 0.92); }
+    html.light #lid-toggle-btn { color: #fff; background: rgba(24, 24, 27, 0.75); }
+    html.light #lid-toggle-btn:hover, html.light #lid-toggle-btn:active { background: rgba(39, 39, 42, 0.92); }
     #speed-indicator { position: fixed; z-index: 35; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none; padding: 7px 12px; border-radius: 9999px; color: #fff; background: rgba(24, 24, 27, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-family: var(--font); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
     #speed-indicator.hidden { display: none; }
     html.light #speed-indicator { color: #27272a; background: rgba(255, 255, 255, 0.9); border-color: rgba(0, 0, 0, 0.12); }
@@ -205,7 +214,21 @@
     .pad-btn.active {
       background: rgba(255, 255, 255, 0.45);
       color: #09090b;
-      transform: scale(0.93);
+      filter: brightness(1.25);
+    }
+    .dpad-circle { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(24,24,27,.96) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(255,255,255,.19) 0deg 44deg, rgba(255,255,255,.12) 45deg 89deg, rgba(255,255,255,.19) 90deg 134deg, rgba(255,255,255,.12) 135deg 179deg, rgba(255,255,255,.19) 180deg 224deg, rgba(255,255,255,.12) 225deg 269deg, rgba(255,255,255,.19) 270deg 314deg, rgba(255,255,255,.12) 315deg 359deg); border: 1px solid rgba(255,255,255,.32); box-shadow: inset 0 1px 5px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.24); }
+    .dpad-direction { position: absolute; z-index: 1; width: 40px; height: 40px; border-radius: 50%; font-size: 17px; line-height: 1; }
+    .dpad-direction.up { top: 2px; left: 50%; margin-left: -20px; }
+    .dpad-direction.up-right { top: 14px; right: 14px; }
+    .dpad-direction.right { top: 50%; right: 2px; margin-top: -20px; }
+    .dpad-direction.down-right { right: 14px; bottom: 14px; }
+    .dpad-direction.down { bottom: 2px; left: 50%; margin-left: -20px; }
+    .dpad-direction.down-left { bottom: 14px; left: 14px; }
+    .dpad-direction.left { top: 50%; left: 2px; margin-top: -20px; }
+    .dpad-direction.up-left { top: 14px; left: 14px; }
+    html.light .dpad-circle { background: radial-gradient(circle, rgba(39,39,42,.96) 0 17%, transparent 18%), conic-gradient(from -22.5deg, rgba(0,0,0,.14) 0deg 44deg, rgba(0,0,0,.07) 45deg 89deg, rgba(0,0,0,.14) 90deg 134deg, rgba(0,0,0,.07) 135deg 179deg, rgba(0,0,0,.14) 180deg 224deg, rgba(0,0,0,.07) 225deg 269deg, rgba(0,0,0,.14) 270deg 314deg, rgba(0,0,0,.07) 315deg 359deg); border-color: rgba(0,0,0,.22); }
+    html.light .dpad-direction { color: #27272a; background: rgba(255,255,255,.72); border-color: rgba(0,0,0,.2); }
+    html.light .dpad-direction.active { color: #09090b; background: #fff; }
     }
 
     input[type="range"] {
@@ -497,6 +520,9 @@
     <button id="mic-hold-btn" type="button" class="corner-mic-btn pos-tl hidden" aria-label="누르고 있는 동안 마이크 입력" title="누르고 있는 동안 마이크 입력">
       <svg class="ic ic-lg"><use href="#i-mic"/></svg>
     </button>
+    <button id="lid-toggle-btn" type="button" class="corner-lid-btn pos-tl hidden" aria-label="화면 덮개 닫기" title="화면 덮개 닫기">
+      <svg class="ic ic-lg"><use href="#i-fold"/></svg>
+    </button>
 
     <!-- 커스텀 가상 패드 (기본 OFF) -->
     <div id="virtual-pad" class="hidden">
@@ -504,11 +530,17 @@
       <button data-key="R" class="pad-btn pointer-events-auto fixed top-16 right-4 px-5 py-2.5 rounded-xl text-xs">R</button>
 
       <div class="pad-cluster left-5 bottom-16 w-36 h-36">
-        <button data-key="UP" class="pad-btn absolute top-0 left-1/2 -translate-x-1/2 w-11 h-12 rounded-t-xl text-xs"><svg class="ic"><use href="#i-up"/></svg></button>
-        <button data-key="DOWN" class="pad-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-11 h-12 rounded-b-xl text-xs"><svg class="ic"><use href="#i-down"/></svg></button>
-        <button data-key="LEFT" class="pad-btn absolute left-0 top-1/2 -translate-y-1/2 w-12 h-11 rounded-l-xl text-xs"><svg class="ic"><use href="#i-left"/></svg></button>
-        <button data-key="RIGHT" class="pad-btn absolute right-0 top-1/2 -translate-y-1/2 w-12 h-11 rounded-r-xl text-xs"><svg class="ic"><use href="#i-right"/></svg></button>
-        <div class="absolute inset-0 m-auto w-11 h-11 bg-white/5 border border-white/10 rounded-md pointer-events-none"></div>
+        <div class="dpad-circle" aria-label="8방향 방향 패드">
+          <button data-key="UP" aria-label="위" class="pad-btn dpad-direction up"><svg class="ic"><use href="#i-up"/></svg></button>
+          <button data-key="UP+RIGHT" aria-label="오른쪽 위" class="pad-btn dpad-direction up-right">↗</button>
+          <button data-key="RIGHT" aria-label="오른쪽" class="pad-btn dpad-direction right"><svg class="ic"><use href="#i-right"/></svg></button>
+          <button data-key="DOWN+RIGHT" aria-label="오른쪽 아래" class="pad-btn dpad-direction down-right">↘</button>
+          <button data-key="DOWN" aria-label="아래" class="pad-btn dpad-direction down"><svg class="ic"><use href="#i-down"/></svg></button>
+          <button data-key="DOWN+LEFT" aria-label="왼쪽 아래" class="pad-btn dpad-direction down-left">↙</button>
+          <button data-key="LEFT" aria-label="왼쪽" class="pad-btn dpad-direction left"><svg class="ic"><use href="#i-left"/></svg></button>
+          <button data-key="UP+LEFT" aria-label="왼쪽 위" class="pad-btn dpad-direction up-left">↖</button>
+          <div class="absolute inset-0 m-auto w-6 h-6 rounded-full border border-white/20 pointer-events-none"></div>
+        </div>
       </div>
 
       <div class="pad-cluster right-5 bottom-16 w-36 h-36">
@@ -931,6 +963,7 @@
       };
       let launcherSettingsMode = false;
       let micButtonReady = false;
+      let lidButtonReady = false;
       let micInputHeld = false;
       let micHoldPointerId = null;
 
@@ -944,6 +977,7 @@
       const topCanvas = document.getElementById('top-canvas');
       const bottomCanvas = document.getElementById('bottom-canvas');
       const micHoldBtn = document.getElementById('mic-hold-btn');
+      const lidToggleBtn = document.getElementById('lid-toggle-btn');
       const speedIndicator = document.getElementById('speed-indicator');
       const topCtx = topCanvas.getContext('2d');
       const bottomCtx = bottomCanvas.getContext('2d');
@@ -1484,7 +1518,9 @@
       async function cleanupEjsInstance() {
         setMicInputHeld(false);
         micButtonReady = false;
+        lidButtonReady = false;
         renderMicHoldButton();
+        renderLidToggleButton();
         await syncSramToDB();
         clearInterval(loadWatchTimer);
         clearInterval(state.sramAutoSaveTimer);
@@ -1622,6 +1658,7 @@
         if (closed === lidClosed || !state.running) return;
         if (closed) setMicInputHeld(false);
         lidClosed = closed;
+        renderLidToggleButton();
         menuOverlay.classList.add('hidden');
         if (closed) {
           if (state.mode === 'ejs') {
@@ -1799,7 +1836,9 @@
             window.EJS_emulator?.gameManager?.setVariable?.('desmume_pointer_type', 'touch');
             applyCoreLayout(true);
             micButtonReady = true;
+            lidButtonReady = true;
             renderMicHoldButton();
+            renderLidToggleButton();
             renderSpeedIndicator();
             requestMirrorFrame();
             const savedSram = await dbGet('sram', state.currentGameId);
@@ -2105,6 +2144,7 @@
       document.getElementById('btn-cancel-load').addEventListener('click', exitToLauncher);
       document.getElementById('btn-main-settings').addEventListener('click', openLauncherSettings);
       cornerMenuBtn.addEventListener('click', openMenu);
+      lidToggleBtn.addEventListener('click', () => setLid(!lidClosed));
       micHoldBtn.addEventListener('pointerdown', e => {
         if (e.button !== undefined && e.button !== 0) return;
         if (micHoldPointerId !== null) return;
@@ -2554,10 +2594,18 @@
         micHoldBtn.className = `corner-mic-btn ${mirroredIconPos(state.iconPos)}${micButtonReady ? '' : ' hidden'}${micInputHeld ? ' is-active' : ''}`;
       }
 
+      function renderLidToggleButton() {
+        lidToggleBtn.className = `corner-lid-btn ${mirroredIconPos(state.iconPos)}${lidButtonReady ? '' : ' hidden'}`;
+        const label = lidClosed ? '화면 덮개 펴기' : '화면 덮개 닫기';
+        lidToggleBtn.setAttribute('aria-label', label);
+        lidToggleBtn.title = label;
+      }
+
       function renderIconPos() {
         const shownPosition = mirroredIconPos(state.iconPos);
         cornerMenuBtn.className = shownPosition;
         renderMicHoldButton();
+        renderLidToggleButton();
         document.getElementById('pos-label').textContent = POS_LABELS[shownPosition];
         posPicker.querySelectorAll('.pos-pick').forEach(b => b.classList.toggle('active', b.dataset.pos === shownPosition));
       }
@@ -2640,27 +2688,33 @@
       const EJS_KEY_MAP = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
       document.querySelectorAll('.pad-btn').forEach(btn => {
         const key = btn.dataset.key;
+        const keys = key.split('+');
         const press = e => {
           e.preventDefault();
+          try { btn.setPointerCapture(e.pointerId); } catch (err) {}
           btn.classList.add('active');
-          state.activeButtons.add(key);
-          if (state.mode === 'ejs' && key in EJS_KEY_MAP) {
-            try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[key], 1); } catch (err) {}
-          }
+          keys.forEach(direction => {
+            state.activeButtons.add(direction);
+            if (state.mode === 'ejs' && direction in EJS_KEY_MAP) {
+              try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[direction], 1); } catch (err) {}
+            }
+          });
           playTone(480, 0.03, 'square', 0.12);
         };
         const release = e => {
           e.preventDefault();
           btn.classList.remove('active');
-          state.activeButtons.delete(key);
-          if (state.mode === 'ejs' && key in EJS_KEY_MAP) {
-            try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[key], 0); } catch (err) {}
-          }
+          keys.forEach(direction => {
+            state.activeButtons.delete(direction);
+            if (state.mode === 'ejs' && direction in EJS_KEY_MAP) {
+              try { window.EJS_emulator?.gameManager?.simulateInput?.(0, EJS_KEY_MAP[direction], 0); } catch (err) {}
+            }
+          });
         };
         btn.addEventListener('pointerdown', press);
         btn.addEventListener('pointerup', release);
-        btn.addEventListener('pointerleave', release);
         btn.addEventListener('pointercancel', release);
+        btn.addEventListener('lostpointercapture', release);
       });
 
       document.addEventListener('visibilitychange', () => {
