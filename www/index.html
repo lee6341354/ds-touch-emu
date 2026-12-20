@@ -550,8 +550,7 @@
           <div class="grid grid-cols-2 gap-2">
             <button id="btn-resume" class="py-3 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition flex items-center justify-center gap-1.5"><svg class="ic"><use href="#i-play"/></svg>게임 재개</button>
             <button id="btn-reset" class="py-3 rounded-xl glass-card text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"><svg class="ic"><use href="#i-reset"/></svg>리셋</button>
-            <label for="rom-file-input" class="cursor-pointer py-3 rounded-xl glass-card text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"><svg class="ic"><use href="#i-plus"/></svg>.nds 추가</label>
-            <button id="btn-exit-launcher" class="btn-exit-launcher py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition"><svg class="ic"><use href="#i-exit"/></svg>런처로</button>
+            <label for="rom-file-input" class="col-span-2 cursor-pointer py-3 rounded-xl glass-card text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"><svg class="ic"><use href="#i-plus"/></svg>.nds 추가</label>
           </div>
 
           <div class="glass-card rounded-2xl p-4 space-y-2.5">
@@ -651,7 +650,7 @@
             <div id="calib-body" class="hidden px-4 pb-4 space-y-3">
             <div class="flex items-center justify-between">
               <span class="flex items-center gap-1.5 text-[11px] text-zinc-400">보정 설명
-                <button type="button" class="info-btn w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-white" aria-label="설명 보기" data-info="터치가 실제 위치보다 치우치면 반대로 조정하세요. 커서 위치 표시를 켜면 작은 원형 점이 포인터를 따라갑니다. 보정 값은 자동 저장됩니다."><svg class="ic" style="width:.9rem;height:.9rem"><use href="#i-info"/></svg></button>
+                <button type="button" class="info-btn w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-white" aria-label="설명 보기" data-info="터치가 실제 위치보다 치우치면 반대 방향으로 조정하세요. 보정 값은 자동 저장됩니다."><svg class="ic" style="width:.9rem;height:.9rem"><use href="#i-info"/></svg></button>
               </span>
               <button id="btn-calib-reset" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-medium text-zinc-200 hover:bg-white/20 flex items-center gap-1"><svg class="ic" style="width:.8rem;height:.8rem"><use href="#i-reset"/></svg>초기화</button>
             </div>
@@ -670,12 +669,6 @@
             <div class="space-y-1">
               <div class="flex items-center justify-between text-[11px] text-zinc-300"><span>세로 배율</span><span id="cal-sy-value" class="font-mono-tech text-white">100%</span></div>
               <input id="slider-cal-sy" type="range" min="90" max="110" step="0.25" value="100" class="w-full" />
-            </div>
-            <div class="flex items-center justify-between pt-1">
-              <div class="flex items-center gap-2 text-xs font-medium text-white"><svg class="ic text-zinc-400"><use href="#i-target"/></svg>커서 위치 표시</div>
-              <button id="toggle-marker" role="switch" aria-label="커서 위치 표시" aria-checked="false" class="w-12 h-7 rounded-full bg-zinc-700 p-1 transition relative">
-                <span class="block w-5 h-5 rounded-full bg-white transition-transform translate-x-0"></span>
-              </button>
             </div>
             </div>
           </div>
@@ -735,6 +728,22 @@
               <span id="pad-scale-value" class="font-mono-tech text-xs text-white">100%</span>
             </div>
             <input id="slider-pad-scale" type="range" min="80" max="130" value="100" class="w-full" />
+          </div>
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 text-xs font-medium text-white"><svg class="ic text-zinc-400"><use href="#i-target"/></svg>커서·터치펜 안내점</div>
+                <div class="text-[11px] text-zinc-400 mt-1">게임 화면에서 포인터를 따라 작은 점을 표시합니다.</div>
+              </div>
+              <button id="toggle-marker" role="switch" aria-label="커서·터치펜 안내점 표시" aria-checked="false" class="w-12 h-7 rounded-full bg-zinc-700 p-1 transition relative shrink-0">
+                <span class="block w-5 h-5 rounded-full bg-white transition-transform translate-x-0"></span>
+              </button>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 space-y-2">
+            <div class="text-xs font-medium text-white">런처 복귀</div>
+            <div class="text-[11px] text-zinc-400">현재 게임을 종료하고 게임 선택 화면으로 돌아갑니다.</div>
+            <button id="btn-exit-launcher" class="btn-exit-launcher w-full py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition"><svg class="ic"><use href="#i-exit"/></svg>런처로 나가기</button>
           </div>
         </div>
       </div>
